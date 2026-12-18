@@ -4,6 +4,7 @@ import { create, FixedClock, defaults } from './sim.js'
 import { feeds } from './feeds.js'
 import { dt, clamp } from './math.js'
 import { makeDepthView, gapText } from './depth.js'
+import { drawPad } from './padView.js'
 import { makeView } from './view.js'
 import { Tape } from './record.js'
 import { unlock, play } from './sound.js'
@@ -14,7 +15,8 @@ const court = el('court'),
   depthView = makeDepthView(el('profile')),
   clock = new FixedClock()
 const mode = el('mode')
-const newDrill = () => create({ assisted: mode.value === 'assisted' })
+const newDrill = () =>
+  create({ assisted: mode.value === 'assisted', courtPad: mode.value === 'pad' })
 let live = newDrill(),
   tape = new Tape(),
   replay = null,
@@ -23,6 +25,8 @@ let live = newDrill(),
 let dx = 0,
   dy = 0,
   buttons = 0,
+  hit = false,
+  centerPad = false,
   action,
   queue,
   keys = new Set(),
@@ -57,6 +61,7 @@ const sound = (...args) => {
 }
 function clearInput() {
   keys.clear()
+  hit = centerPad = false
   buttons = 0
   dx = dy = 0
   action = undefined
@@ -144,6 +149,9 @@ function tick(remaining = 1) {
       input.action = action
       action = undefined
     }
+    if (hit) input.hit = true
+    if (centerPad) input.centerPad = true
+    hit = centerPad = false
     if (g.assist && buttons) input.face = Number(!!(buttons & 2)) - Number(!!(buttons & 1))
     if (dx || dy) {
       // Spread a frame's accumulated motion over its simulation ticks. This
@@ -219,8 +227,14 @@ function command(code) {
   if (activePanel) return
   switch (code) {
     case 'KeyB':
-      mode.value = live.assist ? 'manual' : 'assisted'
+      mode.selectedIndex = (mode.selectedIndex + 1) % mode.options.length
       reset()
+      break
+    case 'KeyX':
+      if (live.pad && !paused && !replay) hit = true
+      break
+    case 'KeyZ':
+      if (live.pad && !paused && !replay) centerPad = true
       break
     case 'KeyP':
       paused = !paused
@@ -417,6 +431,8 @@ for (const [name, key] of Object.entries({
   Lunge: 'E',
   Dive: 'Q',
   'Send shuttle': 'Enter',
+  'Swing at pad position': 'X',
+  'Center pad': 'Z',
   'Switch swing mode and reset': 'B',
   'Reset stance': 'R',
   'Pause / step': 'P / .',
@@ -513,6 +529,8 @@ function hud(g) {
     tip = 'Shuttle relative to strings · ' + gapText(g.closest.delta)
   }
   if (a) {
+    const swingHint = g.pad ? 'Slide or tap X' : 'Swipe up'
+    const padHint = 'Bottom for net · Top for baseline · Z to center'
     const far = a.point && Math.hypot(a.point.x - b.p.x, a.point.z - b.p.z) > 1.38
     const face = a.face < -0.2 ? 'Closed' : a.face > 0.2 ? 'Open' : 'Neutral'
     if (!s || (!h && !result)) {
@@ -526,11 +544,15 @@ function hud(g) {
           : ui.guide && far
             ? 'Move into reach'
             : ui.guide
-              ? 'Swipe up in the band'
-              : 'Swipe up to swing'
-      tip = locked()
-        ? 'Angle left or right · Hold left to close the face, right to open'
-        : 'WASD to move · Swipe up to swing · H for controls'
+              ? swingHint + ' in the band'
+              : swingHint + ' to swing'
+      tip = g.pad
+        ? locked()
+          ? padHint
+          : 'WASD to move · Slide to aim · H for controls'
+        : locked()
+          ? 'Angle left or right · Hold left to close the face, right to open'
+          : 'WASD to move · Swipe up to swing · H for controls'
     }
     if (
       ui.guide &&
@@ -544,7 +566,7 @@ function hud(g) {
         title = 'Move forward with W'
         tip = 'Stop about 1.2 m from the net, then press Enter'
       } else {
-        tip = 'Soft swipe for touch · Angle to cross · Fast swipe to flick'
+        tip = g.pad ? padHint : 'Soft swipe for touch · Angle to cross · Fast swipe to flick'
       }
     }
     if (h && (result === 'In' || result === 'Out')) {
@@ -563,16 +585,18 @@ function hud(g) {
       const offset = g.pull - a.cue
       title =
         g.pull === null
-          ? 'Swipe up to swing'
+          ? swingHint + ' to swing'
           : Math.abs(offset) > 0.095
             ? offset < 0
               ? 'Early swing'
               : 'Late swing'
             : 'Closest pass'
       if (g.pull === null)
-        tip = ui.guide
-          ? 'Try a slow diagonal swipe as the bar enters the band'
-          : 'Start your swipe just before contact'
+        tip = g.pad
+          ? padHint
+          : ui.guide
+            ? 'Try a slow diagonal swipe as the bar enters the band'
+            : 'Start your swipe just before contact'
       if (far) title = 'Move closer with WASD'
     }
   }
@@ -662,6 +686,8 @@ function frame(now) {
   }
   hud(state())
   view.draw(state(), ui, elapsed, history)
+  el('pad').hidden = !state().pad || !!activePanel
+  if (!el('pad').hidden) drawPad(el('pad'), state(), view.screen(state().b.p))
   const showDepth = ui.depth && !activePanel && ui.cam !== 1
   el('depth').hidden = !showDepth
   depthView(state(), showDepth, history)

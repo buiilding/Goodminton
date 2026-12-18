@@ -9,6 +9,7 @@
   </head>
   <body>
     <canvas id="court" aria-label="Badminton practice court"></canvas>
+    <canvas id="pad" hidden aria-label="Virtual mousepad and movement trail"></canvas>
     <header>
       <div class="brand">
         <svg width="35" height="35" viewBox="0 0 36 36" fill="currentColor">
@@ -26,6 +27,7 @@
         aria-label="Swing control"
         title="Changing swing control resets the drill (B)"
       >
+        <option value="pad">Court pad</option>
         <option value="assisted">Assisted swing</option>
         <option value="manual">Manual swing</option>
       </select>
@@ -61,10 +63,19 @@
       </article>
       <article id="controls" hidden>
         <p>
-          Click the court, then press Enter for a High lift. Stay at base for this feed. With
-          Assisted swing, the arm prepares automatically. Start your swipe in the lime band around
-          the white notch. For a left return, swipe from bottom right to top left. Try a gentle
-          diagonal for a drop and a quick one for depth.
+          Click the court and press Enter for a High lift. In Court pad, slide in the timing band to
+          swing. The pad below your feet represents the far court. Bottom means net, top means
+          baseline. The amber ring shows your intended landing.
+        </p>
+        <p>
+          You can also position the dot before the feed and tap X in the band to strike. Z centers
+          the dot. Quicker slides flatten the flight. Use F to adjust sensitivity.
+        </p>
+        <h3>Assisted swing</h3>
+        <p>
+          With Assisted swing, the arm prepares automatically. Start your swipe in the lime band
+          around the white notch. For a left return, swipe from bottom right to top left. Try a
+          gentle diagonal for a drop and a quick one for depth.
         </p>
         <p>
           Blue marks the center of your strings and lime marks the cork. Compare the rings on the
@@ -74,8 +85,8 @@
         <h3>Net practice</h3>
         <p>
           Select Net feed. Walk forward with W and stop about 1.2 m from the net before pressing
-          Enter. Try a small, gentle swipe straight up or diagonally across. A wider diagonal goes
-          closer to the sideline. Flick up quickly for the back line.
+          Enter. In Assisted swing try a small, gentle swipe straight up or diagonally across. A
+          wider diagonal goes closer to the sideline. Flick up quickly for the back line.
         </p>
         <h3>Racket face</h3>
         <p>

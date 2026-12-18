@@ -1,3 +1,4 @@
+import { movePad, updateAim, padPose } from './courtPad.js'
 import { v, sub, add, clamp, ramp, dt, ease } from './math.js'
 import { translate } from './flight.js'
 import { netWeight, netPose } from './net.js'
@@ -36,7 +37,7 @@ function forecast(g, time) {
 }
 // Prefer a high interception slightly in front of the racket shoulder.
 // This is an arm request only. The player may be metres out of reach.
-function plan(a, b) {
+function plan(a, b, pad) {
   let best = Infinity
   const height = b.shoulder.y + 0.73
   for (let i = 0; i < a.path.length; i++) {
@@ -50,7 +51,9 @@ function plan(a, b) {
       a.approach = i ? sub(p, a.path[i - 1]).divideScalar(sample) : v()
       a.contact = a.start + i * sample
       // Low, fast passes call for a compact preparation.
-      a.lead = 0.16 + 0.074 * ramp(0.72, 1.3, a.contact)
+      a.lead = pad
+        ? 0.216 + 0.034 * ramp(0.72, 1.3, a.contact)
+        : 0.16 + 0.074 * ramp(0.72, 1.3, a.contact)
       a.cue = a.contact - a.lead
     }
   }
@@ -165,14 +168,18 @@ export function prepare(g, input) {
   if (incoming && !a.stroke) {
     if (input.feed || a.drag !== params.L || a.net !== s.net) {
       forecast(g, time)
-      plan(a, b)
-    } else if (g.tick % 8 === 0 && time < a.cue - 0.12) plan(a, b)
+      plan(a, b, g.pad)
+    } else if (g.tick % 8 === 0 && time < a.cue - 0.12) plan(a, b, g.pad)
   }
-  const motion = gesture(a, input, params.sensitivity, incoming, time)
+  let motion = v()
+  if (g.pad) {
+    if (movePad(g, input, time, incoming)) a.stroke = startStroke(a, time, v(), dt)
+    updateAim(g, time, input)
+  } else motion = gesture(a, input, params.sensitivity, incoming, time)
   const ready = incoming && time > a.cue - 0.68 && time < a.cue + 0.24
   const stroke = a.stroke,
     goal = a.goal
-  if (a.phase === 'ready' && (ready || stroke)) {
+  if (!g.pad && a.phase === 'ready' && (ready || stroke)) {
     // Preserve small corrections to the prepared contact point. Larger
     // movements still change the free racket position before preparation.
     a.trim.copy(c.target).sub(neutral).multiplyScalar(0.075).clampLength(0, 0.065)
@@ -184,7 +191,7 @@ export function prepare(g, input) {
     a.stretch.lerp(v(), ease(14, dt))
     goal.axis = goal.hand = goal.normal = null
     move(b, input, c.arm, a.stretch)
-    swing(c, b, input, params, false, goal)
+    swing(c, b, g.pad ? {} : input, params, false, goal)
     return
   }
   const age = stroke ? time - stroke.start : 0
@@ -198,11 +205,12 @@ export function prepare(g, input) {
   // The preparatory motion has variable length. Zero marks the start of
   // the forward wrist arc, which has the same duration for every swipe.
   const arcTime = stroke ? age - stroke.lead + swingLead : 0
-  requestPose(a, b, c, arcTime, input)
+  requestPose(g, arcTime, input)
   swing(c, b, {}, params, false, goal)
 }
 
-function requestPose(a, b, c, age, input) {
+function requestPose(g, age, input) {
+  const { assist: a, b, c } = g
   const { stroke, goal } = a
   // Let the wrist unwind most of the setup offset through the forward stroke.
   const point = add(stroke?.point ?? a.point, a.trim, 1 - 0.86 * ramp(0, 0.09, age))
@@ -215,6 +223,10 @@ function requestPose(a, b, c, age, input) {
     .clampLength(0, 0.19)
   a.stretch.lerp(reach, ease(20, dt))
   move(b, input, c.arm, a.stretch)
+  if (g.pad && stroke) {
+    Object.assign(goal, padPose(g, point, age - drive, a.face))
+    return
+  }
   const yaw = stroke?.aim.clone().normalize().x ?? 0
   // A forward contact closes the face, late contact opens it. A low
   // scoop and a gentle wrist action naturally keep the face more open.

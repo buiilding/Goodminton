@@ -11,6 +11,7 @@ try {
   await page.clock.pauseAt(new Date('2026-12-18T09:00:01Z'))
   await page.goto('http://127.0.0.1:5188')
   await page.clock.runFor(64)
+  await page.locator('#mode').selectOption('assisted')
   await page.locator('#preset').selectOption('Net feed')
   await page.mouse.click(640, 450)
   await page.waitForFunction(() => document.pointerLockElement != null, null, {

@@ -481,3 +481,13 @@ body:after {
   top: auto;
   bottom: 198px;
 }
+
+#pad {
+  position: fixed;
+  z-index: 1;
+  pointer-events: none;
+}
+
+#pad:not([hidden]) ~ footer #practice {
+  max-width: 32vw;
+}

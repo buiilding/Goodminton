@@ -1,3 +1,4 @@
+import { createPad } from './courtPad.js'
 import { createAssist, prepare } from './assist.js'
 import { sub, dt } from './math.js'
 import { controller, swing, react, spec } from './arm.js'
@@ -6,7 +7,7 @@ import { flight, boundary, bounce, floorResult } from './flight.js'
 import { sweep, strike } from './impact.js'
 import { feed, feeds } from './feeds.js'
 export const defaults = { inertia: spec.inertia, cor: 0.81, L: 4.6, sensitivity: 1 }
-export function create({ assisted = false } = {}) {
+export function create({ assisted = false, courtPad = false } = {}) {
   const b = player(),
     c = controller()
   move(b, {}, c.target)
@@ -14,7 +15,8 @@ export function create({ assisted = false } = {}) {
   return {
     b,
     c,
-    assist: assisted ? createAssist(b, c) : null,
+    pad: courtPad ? createPad() : null,
+    assist: assisted || courtPad ? createAssist(b, c) : null,
     tick: 0,
     params: { ...defaults },
     hits: [],

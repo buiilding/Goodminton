@@ -1,3 +1,4 @@
+import { destination } from './courtPad.js'
 import * as T from 'three'
 import { v, sub, add, clamp, up, ease, front } from './math.js'
 import { netTop } from './flight.js'
@@ -284,6 +285,9 @@ export function makeView(canvas) {
   const racketPath = track(0xf975cb),
     shuttlePath = track(0xe2ff89)
   const aboveFrame = mesh(new T.ConeGeometry(0.084, 0.115, 3), accent)
+  const padTarget = mesh(new T.RingGeometry(0.14, 0.178, 40), basic(0xffbd56))
+  padTarget.rotation.x = -Math.PI / 2
+  const pin = ball(0.036, basic(0xffbd56))
   const projected = v()
   let lastCam
   function draw(g, ui, elapsed, history) {
@@ -334,6 +338,12 @@ export function makeView(canvas) {
       mark.material.opacity = 0.92
       mark.scale.setScalar(s.down ? 2.1 : 1)
       mark.material.color.set(s.down && g.result !== 'In' ? 0xff9d70 : 0xdeff66)
+    }
+    padTarget.visible = pin.visible = !!g.pad
+    if (g.pad) {
+      const p = destination(g.pad.mark ?? g.pad.cursor)
+      padTarget.position.set(p.x, 0.013, p.z)
+      pin.position.copy(padTarget.position)
     }
     const compare = ui.depth && !s?.down && !g.hits.length
     headMark.visible = stringSpot.visible = compare
@@ -435,5 +445,9 @@ export function makeView(canvas) {
     camera.updateProjectionMatrix()
     renderer.render(scene, camera)
   }
-  return { draw }
+  function screen(world) {
+    const p = world.clone().project(lastCam === 0 ? broadcast : camera)
+    return { x: ((1 + p.x) * innerWidth) / 2, y: ((1 - p.y) * innerHeight) / 2 }
+  }
+  return { draw, screen }
 }

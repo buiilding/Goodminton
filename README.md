@@ -15,7 +15,18 @@ Open [the practice court](http://127.0.0.1:5188). The first command is only need
 
 ## First contact
 
-**Assisted swing** is the default. Start with **High lift** and stay at base.
+**Court pad** opens by default on this branch. Start with **High lift** and stay at base.
+
+1. Click the court and press **Enter**. Slide as the timing bar reaches the lime band. Try **down-left** for a short left return, then **Z** to recenter and **Enter** to repeat. Try **up-right** for the far right corner.
+2. Watch the little half-court below your shoes. The amber dot and fading trail show your mouse movement. The near edge is the net, the far edge is the baseline. The ring on the big court shows the intended landing. The dot stays where you leave it between feeds.
+3. For more precision, position the dot before the feed and tap **X** in the band. A quick slide requests a flatter flight than a held aim. You can also hold **left mouse** for a steeper return or **right mouse** for more height.
+4. Use **WASD** to get into reach. Position and timing still matter. Compare the ring with the actual landing and try the same placement from closer to the net. **F** adjusts sensitivity and **T** slows time.
+
+The browser supplies relative mouse movement. A slide from center to the upper right takes about 150 units right and 115 up at default sensitivity. The cursor stops at the edges. If you're already in a corner, **X** repeats that aim.
+
+## Assisted and manual swings
+
+Press **B** to switch to **Assisted swing**. Start with **High lift** and stay at base.
 
 1. Click the court and press **Enter**. The player turns, raises the arm and draws the racket back. You can adjust the racket with small mouse movements.
 2. Start swiping **up** in the lime band around the white notch. Angle the stroke up-left or up-right. Try a gentle diagonal for a short return, then a fast swipe along the same diagonal for depth.
@@ -55,8 +66,9 @@ The wrist motion changes continuously with contact height and distance from the 
 
 | Input | Action |
 | --- | --- |
-| Mouse | Position the racket and swipe up to swing in assisted mode |
-| Left / right mouse | Hold to close / open the face in assisted mode |
+| Mouse | Slide to aim and swing in Court pad, swipe up in Assisted swing, or move the racket directly in Manual swing |
+| X / Z | Swing at the held position / center the dot in Court pad |
+| Left / right mouse | Hold to close / open the face in Court pad and Assisted swing |
 | B | Change swing mode and reset the drill |
 | W A S D | Move relative to the court, including diagonals |
 | Shift | Split step. Aim the next push near landing, about 180 ms later |
