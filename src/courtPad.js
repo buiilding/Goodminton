@@ -6,9 +6,8 @@ import { spec } from './arm.js'
 // relative motion, so the cursor stays put across feeds and footwork.
 export const trailTicks = Math.round(0.75 / dt)
 export const gapTicks = Math.round(0.1 / dt)
-const speedTicks = Math.round(0.1 / dt)
 export function createPad() {
-  return { cursor: v(), trail: [], held: false, motion: [], last: -gapTicks, mark: null }
+  return { cursor: v(), trail: [], travel: 0, last: -gapTicks, mark: null }
 }
 export function destination(pos) {
   return v(pos.x * 2.4, 0, -(3.55 + 2.85 * pos.y))
@@ -25,47 +24,39 @@ function trace(pad, tick, motion) {
   pad.last = tick
 }
 
-// Track the last 100 ms of deliberate motion. Net displacement lets
-// back-and-forth jitter cancel out instead of adding power.
-export function movePad(g, input, time, lead) {
+export function movePad(g, input, time, incoming) {
   const { pad, assist: a, tick } = g
-  if (input.feed || (!a.stroke && (input.dx || input.dy || input.centerPad || input.hold)))
+  if (input.feed || input.centerPad || ((g.hits.length || !a.stroke) && (input.dx || input.dy)))
     pad.mark = null
   if (input.centerPad) {
     pad.cursor.set(0, 0, 0)
     pad.trail = []
-    pad.motion = []
   }
+  if (input.feed || input.centerPad || tick - pad.last > 20) pad.travel = 0
   const motion = v(input.dx ?? 0, -(input.dy ?? 0)).multiplyScalar(g.params.sensitivity)
-  if (motion.lengthSq()) trace(pad, tick, motion)
+  const length = motion.length()
+  if (length) trace(pad, tick, motion)
   while (pad.trail.length && tick - pad.trail[0].tick > trailTicks) pad.trail.shift()
+  if (!incoming || a.stroke) return false
+  // Outside the cue window, players can place the cursor without swinging.
+  const armed = time >= a.cue - 0.16 && time <= a.cue + 0.24
+  pad.travel = armed ? pad.travel + length : 0
+  return input.hit || (armed && length > 0 && pad.travel >= 9)
+}
 
-  // Losing focus cancels a hold. Only an explicit up event can swing.
-  if (a.stroke || !(input.hold || (input.release && pad.held))) {
-    pad.held = false
-    pad.motion.length = 0
-    return
-  }
-  pad.held = true
-  if (motion.lengthSq()) pad.motion.push({ tick, motion })
-  while (pad.motion.length && tick - pad.motion[0].tick >= speedTicks) pad.motion.shift()
-  if (!input.release) return
-
-  const delta = v()
-  for (const sample of pad.motion) delta.add(sample.motion)
-  pad.motion.length = 0
-  pad.held = false
-  pad.mark = pad.cursor.clone()
-  // The release starts the forward arc immediately. Keep its duration
-  // fixed and bound how far the arm can chase an early or late contact.
-  a.stroke = {
-    start: time,
-    lead,
-    point: a.point.clone(),
-    face: a.face,
-    speed: delta.length() / (speedTicks * dt),
-    target: destination(pad.mark),
-    intercept: clamp(time + lead, a.contact - 0.055, a.contact + 0.055),
+export function updateAim(g, time, input) {
+  const { pad, assist: a } = g,
+    stroke = a.stroke
+  if (!stroke || g.hits.length) return
+  const age = time - stroke.start
+  if (age > stroke.lead - 0.064) return
+  const delta = Math.hypot(input.dx ?? 0, input.dy ?? 0) * g.params.sensitivity
+  if (age === 0) stroke.travel = pad.travel
+  else stroke.travel += delta
+  if (age === 0 || delta || input.centerPad) {
+    stroke.speed = stroke.travel / Math.max(0.085, age)
+    pad.mark = pad.cursor.clone()
+    stroke.target = destination(pad.mark)
   }
 }
 
@@ -129,14 +120,13 @@ export function launchRequest(point, target, speed, face, L) {
   return velocity.clampLength(0, 35)
 }
 
-export function padPose(g, point, age) {
+export function padPose(g, point, age, face) {
   const { params, b, assist: a } = g
-  // While held, prepare in the same plane as the requested return.
-  const stroke = a.stroke ?? { target: destination(g.pad.cursor), speed: 0, face: a.face }
+  const { stroke } = a
   const incoming = stroke.incoming ?? a.approach
   // Freeze the requested velocity through impact and follow-through.
   if (!stroke.intent || age < -0.025)
-    stroke.intent = launchRequest(point, stroke.target, stroke.speed, stroke.face, params.L)
+    stroke.intent = launchRequest(point, stroke.target, stroke.speed, face, params.L)
   const intent = stroke.intent
   // Approximate a centered string impact with tangential speed retention
   // and a nominal normal impulse. The actual hit is still solved in strike().
@@ -160,10 +150,7 @@ export function padPose(g, point, age) {
     cos = Math.cos(angle)
   const axis = add(radius.clone().multiplyScalar(cos), n, sin)
   const normal = add(n.clone().multiplyScalar(cos), radius, -sin)
-  // Lead the wrist with the hand. Start driving forward on release
-  // even when the wrist is still at the limit of its backswing.
-  const draw = (1 - low) * 0.065 * (1 - ramp(-0.112, -0.046, age))
-  const hand = add(point, radius, -spec.head).addScaledVector(n, handTravel * sin - cork - draw)
+  const hand = add(point, radius, -spec.head).addScaledVector(n, handTravel * sin - cork)
   const withdrawal = (1 - ramp(-0.122, -0.056, age) + ramp(0.07, 0.21, age)) * low
   hand.y -= withdrawal * 0.2
   hand.x += withdrawal * 0.205

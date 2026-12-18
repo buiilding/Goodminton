@@ -25,12 +25,11 @@ let live = newDrill(),
 let dx = 0,
   dy = 0,
   buttons = 0,
-  padRelease = null,
+  hit = false,
   centerPad = false,
   action,
   queue,
   keys = new Set(),
-  holds = new Set(),
   params = {},
   history = []
 let contacts = 0,
@@ -62,26 +61,10 @@ const sound = (...args) => {
 }
 function clearInput() {
   keys.clear()
-  holds.clear()
-  padRelease = null
-  centerPad = false
+  hit = centerPad = false
   buttons = 0
   dx = dy = 0
   action = undefined
-}
-function holdPad(source) {
-  if (live.pad && !frozen() && !replay && !live.assist.stroke && !padRelease) holds.add(source)
-}
-function padFace() {
-  return Number(!!(buttons & 2) || keys.has('Digit2')) - Number(keys.has('Digit1'))
-}
-function releasePad(source) {
-  if (!holds.has(source)) return
-  // The first release commits both controls. Snapshot motion here so events
-  // arriving later in this render frame cannot change the stroke.
-  holds.clear()
-  padRelease = { hold: true, release: true, dx, dy, face: padFace() }
-  dx = dy = 0
 }
 function grab() {
   unlock()
@@ -166,16 +149,11 @@ function tick(remaining = 1) {
       input.action = action
       action = undefined
     }
-    if (g.pad) {
-      if (holds.size) input.hold = true
-      if (padFace()) input.face = padFace()
-    } else if (g.assist && buttons) input.face = Number(!!(buttons & 2)) - Number(!!(buttons & 1))
+    if (hit) input.hit = true
     if (centerPad) input.centerPad = true
-    centerPad = false
-    if (padRelease) {
-      Object.assign(input, padRelease)
-      padRelease = null
-    } else if (dx || dy) {
+    hit = centerPad = false
+    if (g.assist && buttons) input.face = Number(!!(buttons & 2)) - Number(!!(buttons & 1))
+    if (dx || dy) {
       // Spread a frame's accumulated motion over its simulation ticks. This
       // keeps the speed estimate stable across different display rates.
       const count = g.assist ? remaining : 1
@@ -253,7 +231,7 @@ function command(code) {
       reset()
       break
     case 'KeyX':
-      holdPad('keyboard')
+      if (live.pad && !paused && !replay) hit = true
       break
     case 'KeyZ':
       if (live.pad && !paused && !replay) centerPad = true
@@ -306,10 +284,7 @@ window.addEventListener('keydown', (e) => {
     command(e.code)
   }
 })
-window.addEventListener('keyup', (e) => {
-  keys.delete(e.code)
-  if (e.code === 'KeyX') releasePad('keyboard')
-})
+window.addEventListener('keyup', (e) => keys.delete(e.code))
 window.addEventListener('blur', () => {
   clearInput()
   if (running || replay) paused = true
@@ -323,13 +298,9 @@ mode.onchange = () => {
   reset()
 }
 document.addEventListener('mousedown', (e) => {
-  if (locked() && !frozen() && !replay) {
-    buttons = e.buttons
-    if (e.button === 0) holdPad('mouse')
-  }
+  if (locked() && !frozen() && !replay) buttons = e.buttons
 })
 document.addEventListener('mouseup', (e) => {
-  if (e.button === 0) releasePad('mouse')
   buttons &= e.buttons
 })
 document.addEventListener('contextmenu', (e) => {
@@ -460,8 +431,7 @@ for (const [name, key] of Object.entries({
   Lunge: 'E',
   Dive: 'Q',
   'Send shuttle': 'Enter',
-  'Hold to prepare, release to swing': 'Left click / X',
-  'Pad face closed / open': '1 / 2',
+  'Swing at pad position': 'X',
   'Center pad': 'Z',
   'Switch swing mode and reset': 'B',
   'Reset stance': 'R',
@@ -559,38 +529,30 @@ function hud(g) {
     tip = 'Shuttle relative to strings · ' + gapText(g.closest.delta)
   }
   if (a) {
+    const swingHint = g.pad ? 'Slide or tap X' : 'Swipe up'
+    const padHint = 'Bottom for net · Top for baseline · Z to center'
     const far = a.point && Math.hypot(a.point.x - b.p.x, a.point.z - b.p.z) > 1.38
-    const bias = g.pad && a.stroke ? a.stroke.face : a.face
-    const face = bias < -0.2 ? 'Closed' : bias > 0.2 ? 'Open' : 'Neutral'
+    const face = a.face < -0.2 ? 'Closed' : a.face > 0.2 ? 'Open' : 'Neutral'
     if (!s || (!h && !result)) {
       stage =
         (a.phase === 'prepare' ? 'Preparing' : a.phase === 'ready' ? 'Ready' : 'Swing') +
         ' · ' +
         face
-      if (g.pad) {
-        tip = locked()
-          ? 'Hold left mouse or X to prepare · Z to center'
-          : 'WASD to move · Hold left mouse or X to prepare'
-        if (a.stroke) {
-          title = a.phase === 'swing' ? 'Swinging' : 'Recovering'
-          tip = 'Aim locked · Wait for recovery'
-        } else if (g.pad.held) {
-          title = s && ui.guide ? 'Release in the band' : 'Release to swing'
-          tip = 'Slide to aim · Bottom for net · Top for baseline'
-        } else if (s) {
-          title = 'Hold left mouse or X'
-          tip = ui.guide
-            ? 'Aim with the mouse · Release in the band'
-            : 'Aim with the mouse · Release to swing'
-        }
-      } else {
-        if (s)
-          title = a.stroke ? 'Swinging' : ui.guide ? 'Swipe up in the band' : 'Swipe up to swing'
-        tip = locked()
+      if (s)
+        title = a.stroke
+          ? 'Swinging'
+          : ui.guide && far
+            ? 'Move into reach'
+            : ui.guide
+              ? swingHint + ' in the band'
+              : swingHint + ' to swing'
+      tip = g.pad
+        ? locked()
+          ? padHint
+          : 'WASD to move · Slide to aim · H for controls'
+        : locked()
           ? 'Angle left or right · Hold left to close the face, right to open'
           : 'WASD to move · Swipe up to swing · H for controls'
-      }
-      if (s && !a.stroke && ui.guide && far) title = 'Move into reach'
     }
     if (
       ui.guide &&
@@ -603,8 +565,8 @@ function hud(g) {
       if (!s && b.p.z > 1.7) {
         title = 'Move forward with W'
         tip = 'Stop about 1.2 m from the net, then press Enter'
-      } else if (!g.pad) {
-        tip = 'Soft swipe for touch · Angle to cross · Fast swipe to flick'
+      } else {
+        tip = g.pad ? padHint : 'Soft swipe for touch · Angle to cross · Fast swipe to flick'
       }
     }
     if (h && (result === 'In' || result === 'Out')) {
@@ -623,17 +585,15 @@ function hud(g) {
       const offset = g.pull - a.cue
       title =
         g.pull === null
-          ? g.pad
-            ? 'Hold, aim and release'
-            : 'Swipe up to swing'
-          : Math.abs(offset) > (g.pad ? 0.045 : 0.095)
+          ? swingHint + ' to swing'
+          : Math.abs(offset) > 0.095
             ? offset < 0
               ? 'Early swing'
               : 'Late swing'
             : 'Closest pass'
       if (g.pull === null)
         tip = g.pad
-          ? 'Hold left mouse or X · Release to swing'
+          ? padHint
           : ui.guide
             ? 'Try a slow diagonal swipe as the bar enters the band'
             : 'Start your swipe just before contact'
@@ -659,12 +619,11 @@ function hud(g) {
   set('score', contacts + ' / ' + total)
   set('exit', exit ? Math.round(exit * 3.6) + '' : '–')
   const cue = a ? Math.max(dt, a.cue) : 1.35
-  el('meter').hidden =
-    !(a ? ui.guide : aid) || !s || !!h || !!result || !!(g.pad && a.stroke) || time > cue + 0.27
+  el('meter').hidden = !(a ? ui.guide : aid) || !s || !!h || !!result || time > cue + 0.27
   if (!el('meter').hidden) {
     el('meterfill').style.width = clamp((time / cue) * 0.85) * 100 + '%'
     // A practice cue only. Actual contact depends on the stance and the feed.
-    const band = a ? Math.min(g.pad ? 0.045 : 0.09, cue * 0.16) : 0
+    const band = a ? Math.min(0.09, cue * 0.16) : 0
     el('meter').style.setProperty('--band', (170 * band) / cue + '%')
   }
   const status = [

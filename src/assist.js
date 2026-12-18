@@ -1,4 +1,4 @@
-import { movePad, padPose } from './courtPad.js'
+import { movePad, updateAim, padPose } from './courtPad.js'
 import { v, sub, add, clamp, ramp, dt, ease } from './math.js'
 import { translate } from './flight.js'
 import { netWeight, netPose } from './net.js'
@@ -51,7 +51,9 @@ function plan(a, b, pad) {
       a.approach = i ? sub(p, a.path[i - 1]).divideScalar(sample) : v()
       a.contact = a.start + i * sample
       // Low, fast passes call for a compact preparation.
-      a.lead = pad ? swingLead : 0.16 + 0.074 * ramp(0.72, 1.3, a.contact)
+      a.lead = pad
+        ? 0.216 + 0.034 * ramp(0.72, 1.3, a.contact)
+        : 0.16 + 0.074 * ramp(0.72, 1.3, a.contact)
       a.cue = a.contact - a.lead
     }
   }
@@ -171,15 +173,10 @@ export function prepare(g, input) {
   }
   let motion = v()
   if (g.pad) {
-    // Allow shadow swings between feeds without aiming at the last shuttle.
-    if (!incoming && !a.stroke && (input.hold || g.pad.held)) {
-      a.point = add(b.p, v(0.4, 2.12, -0.34))
-      a.approach = v()
-      a.contact = time + swingLead
-    }
-    movePad(g, input, time, swingLead)
+    if (movePad(g, input, time, incoming)) a.stroke = startStroke(a, time, v(), dt)
+    updateAim(g, time, input)
   } else motion = gesture(a, input, params.sensitivity, incoming, time)
-  const ready = g.pad ? g.pad.held : incoming && time > a.cue - 0.68 && time < a.cue + 0.24
+  const ready = incoming && time > a.cue - 0.68 && time < a.cue + 0.24
   const stroke = a.stroke,
     goal = a.goal
   if (!g.pad && a.phase === 'ready' && (ready || stroke)) {
@@ -226,8 +223,8 @@ function requestPose(g, age, input) {
     .clampLength(0, 0.19)
   a.stretch.lerp(reach, ease(20, dt))
   move(b, input, c.arm, a.stretch)
-  if (g.pad) {
-    Object.assign(goal, padPose(g, point, age - drive))
+  if (g.pad && stroke) {
+    Object.assign(goal, padPose(g, point, age - drive, a.face))
     return
   }
   const yaw = stroke?.aim.clone().normalize().x ?? 0
