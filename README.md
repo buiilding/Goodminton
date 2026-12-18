@@ -4,7 +4,7 @@ A right-handed, single-shuttle badminton practice simulator. The court opens str
 
 ## Run
 
-Use a desktop mouse and a WebGL 2 browser. Tested with Chrome and Node 22.23.
+Use a mouse or trackpad and a WebGL 2 browser. Tested with Chrome and Node 22.23.
 
 ```sh
 npm ci
@@ -17,12 +17,12 @@ Open [the practice court](http://127.0.0.1:5188). The first command is only need
 
 **Court pad** opens by default on this branch. Start with **High lift** and stay at base.
 
-1. Click the court and press **Enter**. Slide as the timing bar reaches the lime band. Try **down-left** for a short left return, then **Z** to recenter and **Enter** to repeat. Try **up-right** for the far right corner.
-2. Watch the little half-court below your shoes. The amber dot and fading trail show your mouse movement. The near edge is the net, the far edge is the baseline. The ring on the big court shows the intended landing. The dot stays where you leave it between feeds.
-3. For more precision, position the dot before the feed and tap **X** in the band. A quick slide requests a flatter flight than a held aim. You can also hold **left mouse** for a steeper return or **right mouse** for more height.
-4. Use **WASD** to get into reach. Position and timing still matter. Compare the ring with the actual landing and try the same placement from closer to the net. **F** adjusts sensitivity and **T** slows time.
+1. Click the court to capture the pointer and press **Enter** to feed. Hold **left mouse** or **X** to draw the racket back. On a trackpad, try holding X while sliding with one finger.
+2. Aim using the little half-court below your shoes. Slide **down-left** for a short left return or **up-right** for the far right corner. The amber trail shows recent movement. A lime ring around the dot means you're holding the racket ready.
+3. **Release** as the timing bar reaches the white notch in the lime band. The forward swing starts immediately. If you hold both inputs, the first release commits the shot. Let the player recover before starting another swing.
+4. **Enter** repeats the feed. Aim persists between feeds. **Z** centers the cursor, **F** adjusts sensitivity, and **T** slows time. Use **WASD** to get into reach. You can practice the swing without a shuttle between feeds.
 
-The browser supplies relative mouse movement. A slide from center to the upper right takes about 150 units right and 115 up at default sensitivity. The cursor stops at the edges. If you're already in a corner, **X** repeats that aim.
+The amber ring on the big court shows your intended landing. A quick slide just before release requests a flatter return than a steady aim. Hold **1** for a steeper shot or **2** for more height as you release. Aiming after release cannot steer a committed swing. The browser supplies relative mouse movement. At default sensitivity, center to upper right takes about 150 units right and 115 up.
 
 ## Assisted and manual swings
 
@@ -66,9 +66,11 @@ The wrist motion changes continuously with contact height and distance from the 
 
 | Input | Action |
 | --- | --- |
-| Mouse | Slide to aim and swing in Court pad, swipe up in Assisted swing, or move the racket directly in Manual swing |
-| X / Z | Swing at the held position / center the dot in Court pad |
-| Left / right mouse | Hold to close / open the face in Court pad and Assisted swing |
+| Mouse | Slide to aim in Court pad, swipe up in Assisted swing, or move the racket directly in Manual swing |
+| Left mouse or X | Hold to prepare and release to start the forward swing in Court pad |
+| 1 / 2 | Close / open the face in Court pad. Right mouse also opens the face |
+| Z | Center the Court pad cursor |
+| Left / right mouse | Hold to close / open the face in Assisted swing |
 | B | Change swing mode and reset the drill |
 | W A S D | Move relative to the court, including diagonals |
 | Shift | Split step. Aim the next push near landing, about 180 ms later |

@@ -97,6 +97,7 @@ export function drawPad(canvas, g, foot) {
     const strength = clamp(1 - (tick - b.tick) / trailTicks)
     path([coord(a.p), coord(b.p)], 'rgba(255,192,80,' + strength + ')', 1 + 3 * strength)
   }
+  if (pad.held) circle(pad.cursor, 8, '#d2fa64')
   if (pad.mark) circle(pad.mark, 7, '#ffbf59')
   circle(pad.cursor, 5.3, '#352618', true)
   circle(pad.cursor, 4.1, '#ffc363', true)
