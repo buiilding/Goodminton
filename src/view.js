@@ -323,9 +323,17 @@ export function makeView(canvas) {
   const padTarget = mesh(new T.RingGeometry(0.14, 0.178, 40), basic(0xffbd56))
   padTarget.rotation.x = -Math.PI / 2
   const pin = ball(0.036, basic(0xffbd56))
+  // A dark edge keeps the landing circle readable across court lines.
+  const landingRing = ring(0.191, 0.036, 0xffffff)
+  landingRing.material.opacity = 1
+  const landingEdge = ring(0.205, 0.064, 0x09232c)
+  landingEdge.add(landingRing)
+  landingRing.rotation.x = 0
+  landingRing.position.z = 0.002
+  landingRing.renderOrder = 1
   const projected = v()
   let lastCam
-  function draw(g, ui, elapsed, history) {
+  function draw(g, ui, elapsed, history, landing) {
     const { b, c, s } = g,
       pose = c.pose
     const y = (g.s && !g.s.down && !g.rally ? g.delivery : ui.feed)[3]
@@ -334,6 +342,8 @@ export function makeView(canvas) {
     gun.position.y = y
     muzzle.position.set(0, y, 0.205)
     feeder.visible = !g.rally
+    landingEdge.visible = !!landing
+    if (landing) landingEdge.position.set(landing.x, 0.005, landing.z)
     human(g, ui.depth)
     opponent(g.cpu, false)
     mark.visible = shade.visible = !!s

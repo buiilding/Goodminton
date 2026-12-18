@@ -53,6 +53,8 @@ Press **B** or use the swing menu to switch modes and reset the drill. In **Manu
 
 ## Reading depth
 
+The stationary **white circle** marks where an incoming shuttle will first touch the floor if you let it go. The moving lime ring shows where the shuttle is now. You can meet it earlier in the flight, so choose your own stance and leave space for the racket. Press **F** and uncheck **Landing marker** to hide the circle independently of the depth guides.
+
 The default broadcast camera is fixed above and behind the center of the baseline. **G** toggles the depth guides. The blue ring sits below the center of the strings. The lime ring sits below the cork. The closer these rings are together, the smaller the horizontal gap. The rings alone say nothing about height.
 
 The inset looks from the side, with the net on the right. “Ahead” means the cork is closer to the net than the strings. An arrow at the edge shows a shuttle beyond the inset. Start the stroke before the dots meet so the racket has room to accelerate. After a miss, the inset holds the closest sampled pass. The distances below are relative to the string center along the three court axes. Left and right are from the player's perspective. These cues use observed positions only.

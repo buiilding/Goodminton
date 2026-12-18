@@ -95,6 +95,14 @@ try {
       .then((t) => t.toLowerCase()),
     'contacts',
   )
+  await page.keyboard.press('f')
+  await page.clock.runFor(64)
+  const marker = page.locator('#landing')
+  assert.equal(await marker.isChecked(), true)
+  await marker.uncheck()
+  assert.equal(await page.evaluate(() => lab.ui.landing), false)
+  await marker.check()
+  assert.equal(await page.evaluate(() => lab.ui.landing), true)
 } finally {
   await browser.close()
 }

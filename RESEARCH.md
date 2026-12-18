@@ -10,6 +10,12 @@ This is a deterministic opponent with perfect information about launch, drag and
 
 Only the receiving racket on its own side can play the next shot. Scoring uses the first ground contact, singles lines and net crossing. There is no simulation of double hits, player faults, service boxes or match progression. Each point starts with the CPU serving. The practice machine uses a separate launch path.
 
+## Landing marker
+
+The white circle predicts the first floor contact on an incoming flight. Once per incoming shot, the renderer advances a copy of the shuttle at 480 Hz for up to five seconds, using the live drag, gravity, swept court boundaries and net response. Rotation is omitted because it currently has no effect on translation. A change in drag triggers a new prediction. A return or floor contact removes the marker.
+
+This prediction assumes no further racket contact and makes no recommendation about stance or swing timing. It uses the simulated state directly, including on shots that will land out. The marker is independent of the assisted arm’s coarser free-flight estimate. See `test/landing.test.js` for comparisons with actual landings and a rally with the guide enabled and disabled.
+
 ## Court pad experiment
 
 This is a control design hypothesis. The browser supplies relative motion through pointer lock. The virtual cursor spans 300 by 230 sensitivity-adjusted units, with positive vertical motion toward the back line. The edges request up to 2.4 m either side of center and depths of 0.7 to 6.4 m beyond the net. A 750 ms trace shows the recent cursor path in simulation time. When a swing finishes or a new feed interrupts it, the cursor returns to center and its old trail clears. A new aim made between swings carries into the next feed. The controls and trace are recorded for replay.

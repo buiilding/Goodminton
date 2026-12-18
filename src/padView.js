@@ -3,7 +3,7 @@ import { clamp } from './math.js'
 
 // Anchor the half-court to the player's floor projection. Draw in screen
 // space so the same mouse movement remains readable from all five cameras.
-export function drawPad(canvas, g, foot) {
+export function drawPad(canvas, g, foot, landing) {
   const { pad, tick } = g
   const scale = clamp(innerHeight / 860, 0.7, 1.3)
   const w = 176 * scale,
@@ -17,8 +17,10 @@ export function drawPad(canvas, g, foot) {
   const left = low ? Math.min(innerWidth * 0.35, innerWidth / 2 - w / 2) : 4
   const right = innerWidth - w - (low && innerWidth > 620 ? Math.min(innerWidth * 0.28, 270) : 4)
   const offset = top < foot.y - 4 ? (foot.x > (left + right + w) / 2 ? -1 : 1) * w * 0.98 : 0
-  canvas.style.left = clamp(foot.x - w / 2 + offset, left, right) + 'px'
-  canvas.style.top = clamp(top, 75, innerHeight - h - 64) + 'px'
+  const x = clamp(foot.x - w / 2 + offset, left, right)
+  const y = clamp(top, 75, innerHeight - h - 64)
+  canvas.style.left = x + 'px'
+  canvas.style.top = y + 'px'
   if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) {
     canvas.width = Math.round(w * ratio)
     canvas.height = Math.round(h * ratio)
@@ -56,7 +58,12 @@ export function drawPad(canvas, g, foot) {
     '#ccede999',
     1.3,
   )
-  ctx.fillStyle = '#071d29b0'
+  // Keep the landing circle legible when it falls under the court pad.
+  const overlap =
+    landing &&
+    Math.abs(landing.x - x - w / 2) < w / 2 + 16 &&
+    Math.abs(landing.y - y - h / 2) < h / 2 + 12
+  ctx.fillStyle = overlap ? '#071d2936' : '#071d29b0'
   ctx.fill()
   path(
     [
