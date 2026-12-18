@@ -532,6 +532,21 @@ function hud(g) {
         ? 'Angle left or right · Hold left to close the face, right to open'
         : 'WASD to move · Swipe up to swing · H for controls'
     }
+    if (
+      ui.guide &&
+      !ui.shuffle &&
+      preset.value === 'Net feed' &&
+      locked() &&
+      (!s || (!result && !h))
+    ) {
+      stage += ' · ' + b.p.z.toFixed(1) + ' m to net'
+      if (!s && b.p.z > 1.7) {
+        title = 'Move forward with W'
+        tip = 'Stop about 1.2 m from the net, then press Enter'
+      } else {
+        tip = 'Soft swipe for touch · Angle to cross · Fast swipe to flick'
+      }
+    }
     if (h && (result === 'In' || result === 'Out')) {
       const lateral =
         Math.abs(s.p.x) < 0.05

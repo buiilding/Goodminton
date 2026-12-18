@@ -1,5 +1,6 @@
 import { v, sub, add, clamp, ramp, dt, ease } from './math.js'
 import { translate } from './flight.js'
+import { netWeight, netPose } from './net.js'
 import { move } from './body.js'
 import { swing, spec } from './arm.js'
 
@@ -46,6 +47,7 @@ function plan(a, b) {
     if (cost < best) {
       best = cost
       a.point = p
+      a.approach = i ? sub(p, a.path[i - 1]).divideScalar(sample) : v()
       a.contact = a.start + i * sample
       // Low, fast passes call for a compact preparation.
       a.lead = 0.16 + 0.074 * ramp(0.72, 1.3, a.contact)
@@ -83,6 +85,7 @@ function adjustReach(stroke, s, time, drag) {
   const f = { p: s.p.clone(), u: s.u.clone() }
   const steps = Math.ceil(remaining / sample)
   for (let i = 0; i < steps; i++) translate(f, remaining / steps, drag)
+  stroke.incoming = f.u
   stroke.point.add(
     sub(f.p, stroke.point)
       .multiplyScalar(ease(65, dt))
@@ -102,7 +105,9 @@ function gesture(a, input, gain, incoming, time) {
     while (a.samples.length && !a.samples[0].lengthSq()) a.samples.shift()
     const sum = v()
     for (const d of a.samples) sum.add(d)
-    if (sum.y < 6 || sum.length() < 10) return motion
+    // Finger taps have a smaller run-up than overhead strokes.
+    const scale = 1 - 0.5 * netWeight(a.point)
+    if (sum.y < 6 * scale || sum.length() < 10 * scale) return motion
     a.stroke = startStroke(a, time, sum, a.samples.length * dt)
     a.samples = []
   }
@@ -121,9 +126,10 @@ function gesture(a, input, gain, incoming, time) {
     stroke.lastMotion = age
   }
   if (age < stroke.lead - 0.026) {
-    // Measure the chord of the stroke over its active time. The 85 ms
-    // minimum keeps short input bursts from producing extreme speeds.
-    const duration = Math.max(0.085, stroke.span + stroke.lastMotion)
+    // A short finger flick can generate power without a long mouse stroke.
+    // Retain a floor on the duration to limit isolated input spikes.
+    const minSpan = 0.085 - 0.033 * netWeight(a.point)
+    const duration = Math.max(minSpan, stroke.span + stroke.lastMotion)
     stroke.speed = stroke.aim.length() / duration
   }
   return motion
@@ -149,7 +155,10 @@ export function prepare(g, input) {
     a.trim.set(0, 0, 0)
   }
   a.face += ((input.face ?? 0) - a.face) * ease(40, dt)
-  if (a.stroke && time - a.stroke.start > a.stroke.lead + 0.215) {
+  // On a soft pickup, keep the racket compact until the shuttle has
+  // separated. Returning to the extended ready pose too soon can hit it twice.
+  const hold = a.stroke && g.hits.length ? 0.22 * netWeight(a.stroke.point) : 0
+  if (a.stroke && time - a.stroke.start > a.stroke.lead + 0.215 + hold) {
     a.stroke = null
     a.samples = []
   }
@@ -233,4 +242,19 @@ function requestPose(a, b, c, age, input) {
   goal.axis = add(radius.clone().multiplyScalar(cos), forward, sin)
   goal.normal = add(forward.clone().multiplyScalar(cos), radius, -sin)
   goal.hand = add(point, radius, -spec.head).addScaledVector(forward, 0.14 * sin)
+  const weight = netWeight(point)
+  if (weight > 0) {
+    const compact = netPose(
+      point,
+      b,
+      stroke,
+      age - drive,
+      yaw,
+      face,
+      stroke?.incoming ?? a.approach,
+    )
+    goal.hand.lerp(compact.hand, weight)
+    goal.axis.lerp(compact.axis, weight).normalize()
+    goal.normal.lerp(compact.normal, weight).normalize()
+  }
 }

@@ -32,11 +32,21 @@ The default broadcast camera is fixed above and behind the center of the baselin
 
 The inset looks from the side, with the net on the right. “Ahead” means the cork is closer to the net than the strings. An arrow at the edge shows a shuttle beyond the inset. Start the stroke before the dots meet so the racket has room to accelerate. After a miss, the inset holds the closest sampled pass. The distances below are relative to the string center along the three court axes. Left and right are from the player's perspective. These cues use observed positions only.
 
+## Net practice
+
+Select **Net feed** with **Assisted swing**. Click the court and walk forward with **W**. Let go a little early to brake. Use **W** or **S** to settle around 1.2–1.5 m from the net. The distance is shown with the timing guide on. Press **Enter** from this stance and begin the stroke in the lime band.
+
+- For a tight straight return, make a short, gentle upward swipe with both buttons released.
+- For a cross, use a soft diagonal. Start around 45° from vertical and widen it a little to approach the singles line. Too much angle can send it wide.
+- For a deep flick, make a quick upward swipe. Add a diagonal for a corner. Keep the face neutral for the first few attempts.
+- Press **Enter** to repeat from the same position. **R** returns you to base.
+
+The wrist motion changes continuously with contact height and distance from the net. The same handling applies on custom feeds. An approach at running speed changes your reach and timing, so practise stationary returns first.
+
 ## Other drills
 
 - **Flat drive**. Watch the short countdown and use a compact forward swipe. Experiment with speed and face angle.
 - **Backhand**. The shuttle approaches on the left. Try an up-right gesture. The grip changes continuously across your torso.
-- **Net feed**. Move forward before or during the feed. Extend with a lunge and work from below the cork. A hard swing may send it long.
 - **Rear corner**. Get behind the flight yourself. Use the shuttle shadow, step back and right, and compare a standing overhead with a jumping one.
 - **Defense**. This fast feed lands to your left. Prepare early. Try a quiet block first.
 - **Custom**. Change speed, elevation, azimuth or release height in the feed settings. Some settings will feed into the tape or completely out of reach. Auto feed waits for landing and the selected interval. Shuffle draws from the six standard releases.
