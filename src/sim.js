@@ -1,3 +1,12 @@
+import {
+  rallyState,
+  serve,
+  playOpponent,
+  chase,
+  opponentContact,
+  finishPoint,
+  turn,
+} from './rally.js'
 import { createPad } from './courtPad.js'
 import { createAssist, prepare } from './assist.js'
 import { sub, dt } from './math.js'
@@ -7,7 +16,7 @@ import { flight, boundary, bounce, floorResult } from './flight.js'
 import { sweep, strike } from './impact.js'
 import { feed, feeds } from './feeds.js'
 export const defaults = { inertia: spec.inertia, cor: 0.81, L: 4.6, sensitivity: 1 }
-export function create({ assisted = false, courtPad = false } = {}) {
+export function create({ assisted = false, courtPad = false, opponent = false } = {}) {
   const b = player(),
     c = controller()
   move(b, {}, c.target)
@@ -15,6 +24,7 @@ export function create({ assisted = false, courtPad = false } = {}) {
   return {
     b,
     c,
+    ...(opponent ? { cpu: create({ courtPad: true }), rally: rallyState() } : {}),
     pad: courtPad ? createPad() : null,
     assist: assisted || courtPad ? createAssist(b, c) : null,
     tick: 0,
@@ -27,9 +37,19 @@ export function create({ assisted = false, courtPad = false } = {}) {
 export function step(g, input = {}) {
   g.tick++
   if (input.params) Object.assign(g.params, input.params)
-  if (input.feed) {
-    g.delivery = input.feed === true ? feeds['High lift'] : input.feed
-    g.s = feed(g.delivery)
+  const r = g.rally
+  if (r ? input.serve && (!g.s || g.result) : input.feed) {
+    if (r) {
+      if (g.result) {
+        const fresh = create({ assisted: !!g.assist, courtPad: !!g.pad })
+        Object.assign(g, { b: fresh.b, c: fresh.c, assist: fresh.assist, pad: fresh.pad })
+      }
+      g.cpu = create({ courtPad: true })
+      serve(g)
+    } else {
+      g.delivery = input.feed === true ? feeds['High lift'] : input.feed
+      g.s = feed(g.delivery)
+    }
     g.closest = null
     g.pull = null
     g.release = g.tick
@@ -39,7 +59,10 @@ export function step(g, input = {}) {
   }
   const { b, c, s, params } = g,
     prev = c.pose
-  if (g.assist) prepare(g, input)
+  const cpuPrev = g.cpu?.c.pose
+  if (r) playOpponent(g)
+  if (g.assist)
+    prepare(g, r && r.turn === 'you' && g.release === g.tick ? { ...input, feed: true } : input)
   else {
     move(b, input, c.arm)
     swing(c, b, input, params)
@@ -55,7 +78,7 @@ export function step(g, input = {}) {
     spin = s.spin,
     roll = s.roll
   flight(s, dt, params.L)
-  if (!g.hits.length) {
+  if (!g.hits.length && (!r || r.turn === 'you')) {
     const delta = sub(s.p, c.pose.center)
     const distance = delta.length()
     if (!g.closest || distance < g.closest.distance)
@@ -73,9 +96,17 @@ export function step(g, input = {}) {
       g.pull = (g.tick - g.release) * dt
   }
   const bounds = boundary(p, s.p)
-  const contact = g.lock <= 0 ? sweep(prev, c.pose, p, s.p) : null
+  const far = r?.turn === 'cpu'
+  let contact
+  if (g.lock <= 0 && !(r && s.invalid)) {
+    if (far && Math.min(p.z, s.p.z) <= 0) contact = opponentContact(cpuPrev, g.cpu.c.pose, p, s.p)
+    else if (!far && (!r || Math.max(p.z, s.p.z) >= 0)) contact = sweep(prev, c.pose, p, s.p)
+  }
   if (!contact && !bounds) {
-    if (p.z >= 0 && s.p.z < 0 && g.hits.length && (s.p.y < 0.8 || Math.abs(s.p.x) > 3.05))
+    if (
+      (r ? p.z * s.p.z < 0 : p.z >= 0 && s.p.z < 0 && g.hits.length) &&
+      (s.p.y < 0.8 || Math.abs(s.p.x) > 3.05)
+    )
       s.invalid = true
     return
   }
@@ -86,10 +117,26 @@ export function step(g, input = {}) {
   if (bat) {
     const hit = strike(s, contact, params)
     if (hit) {
-      react(c, hit, params)
-      hit.time = (g.tick - g.release + t) * dt
+      if (far) react(g.cpu.c, { point: turn(hit.point), impulse: turn(hit.impulse) }, params)
+      else react(c, hit, params)
+      hit.time = (g.tick - (far ? g.cpu.release : g.release) + t) * dt
       hit.tick = g.tick
-      g.hits.push(hit)
+      if (r) {
+        r.shots++
+        r.turn = far ? 'you' : 'cpu'
+        r.last = hit
+        s.net = false
+        if (far) {
+          g.cpu.hits.push(hit)
+          g.hits = []
+          g.pull = null
+          g.release = g.tick + 1
+          g.closest = null
+        } else {
+          g.hits.push(hit)
+          chase(g)
+        }
+      } else g.hits.push(hit)
       g.event = hit.kind
       g.lock = 0.012
     }
@@ -97,7 +144,7 @@ export function step(g, input = {}) {
     bounce(s, bounds)
     g.event = bounds.kind
     if (s.down) {
-      g.result = floorResult(s, g.hits.length)
+      g.result = r ? finishPoint(g) : floorResult(s, g.hits.length)
       g.finish = g.tick
       return
     }

@@ -2,6 +2,14 @@
 
 All three modes drive the same arm, racket and swept contact solver. Feed presets specify the machine launch. Only Court pad takes an intended landing point as input.
 
+## Singles opponent
+
+The CPU uses a second right-handed player rotated 180 degrees. Its controller drops a shuttle from the free hand and requests a stroke 320 ms later. The same swept racket contact, impulse and flight code resolves both sides. The CPU estimates a reachable interception from a 120 Hz forecast of the outgoing shot. Its feet wait 185 ms before chasing. The distance estimate assumes a roughly 10.8 m/s² start and 5 m/s running speed. Actual movement still goes through the footwork solver. The CPU can arrive late or swing short of the cork.
+
+This is a deterministic opponent with perfect information about launch, drag and court position. The reaction delay, reach estimate and shot preferences are gameplay choices. The CPU favors a central first exchange and then varies width and depth according to position and rally length. It selects a Court pad target and trigger time. It cannot change the shuttle in flight. The forecourt and central rally tests in `test/rally.test.js` exercise both players winning with the same settings.
+
+Only the receiving racket on its own side can play the next shot. Scoring uses the first ground contact, singles lines and net crossing. There is no simulation of double hits, player faults, service boxes or match progression. Each point starts with the CPU serving. The practice machine uses a separate launch path.
+
 ## Court pad experiment
 
 This is a control design hypothesis. The browser supplies relative motion through pointer lock. The virtual cursor spans 300 by 230 sensitivity-adjusted units, with positive vertical motion toward the back line. The edges request up to 2.4 m either side of center and depths of 0.7 to 6.4 m beyond the net. A 750 ms trace shows the recent cursor path in simulation time. When a swing finishes or a new feed interrupts it, the cursor returns to center and its old trail clears. A new aim made between swings carries into the next feed. The controls and trace are recorded for replay.

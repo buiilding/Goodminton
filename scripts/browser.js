@@ -12,6 +12,7 @@ try {
     if (e.type() === 'error') console.log(e.text())
   })
   await page.goto('http://127.0.0.1:5188')
+  await page.locator('#preset').selectOption('High lift')
   await page.locator('#mode').selectOption('manual')
   await page.waitForFunction(() => window.lab)
   await page.waitForTimeout(450)

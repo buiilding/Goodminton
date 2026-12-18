@@ -51,7 +51,8 @@ export function makeDepthView(canvas) {
     canvas.hidden = !enabled
     if (!enabled) return
     const { b, c, s } = g
-    const miss = g.result === 'Miss' && g.closest?.head ? g.closest : null
+    const missed = g.result === 'Miss' || (g.result === 'CPU wins' && g.rally?.reason === 'In')
+    const miss = missed && g.closest?.head ? g.closest : null
     const root = miss?.base ?? b.p.z
     const xy = (p) => [anchor + (root - p.z) * scale, floor - p.y * scale]
     const head = miss?.head ?? c.pose.center

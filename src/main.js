@@ -15,9 +15,14 @@ const court = el('court'),
   view = makeView(court),
   depthView = makeDepthView(el('profile')),
   clock = new FixedClock()
-const mode = el('mode')
+const mode = el('mode'),
+  preset = el('preset')
 const newDrill = () =>
-  create({ assisted: mode.value === 'assisted', courtPad: mode.value === 'pad' })
+  create({
+    assisted: mode.value === 'assisted',
+    courtPad: mode.value === 'pad',
+    opponent: preset.value === 'cpu',
+  })
 let live = newDrill(),
   tape = new Tape(),
   replay = null,
@@ -85,7 +90,11 @@ function panel(which = '') {
   for (const name of ['settings', 'controls', 'physics']) el(name).hidden = name !== activePanel
   el('panel').hidden = !activePanel
   el('panelTitle').textContent =
-    { settings: 'Feed settings', controls: 'Controls', physics: 'Analysis' }[activePanel] ?? ''
+    {
+      settings: live.rally ? 'Rally settings' : 'Feed settings',
+      controls: 'Controls',
+      physics: 'Analysis',
+    }[activePanel] ?? ''
 }
 function reset() {
   replay = null
@@ -103,9 +112,15 @@ function reset() {
 }
 function send() {
   if (replay) stopReplay()
-  queue = ui.shuffle
-    ? Object.values(feeds)[Math.floor(Math.random() * Object.keys(feeds).length)]
-    : ui.feed.slice()
+  if (live.rally && live.s && !live.result) {
+    paused = false
+    return
+  }
+  queue = live.rally
+    ? 'serve'
+    : ui.shuffle
+      ? Object.values(feeds)[Math.floor(Math.random() * Object.keys(feeds).length)]
+      : ui.feed.slice()
   paused = false
   running = true
 }
@@ -120,7 +135,10 @@ function startReplay() {
     stopReplay()
     return
   }
-  const start = Math.max(0, live.release != null ? live.release - 190 : live.tick - 1920)
+  const start = Math.max(
+    0,
+    live.rally?.start ?? (live.release != null ? live.release - 190 : live.tick - 1920),
+  )
   replay = (tape.last ?? tape).replay(start)
   if (replay) {
     paused = false
@@ -136,15 +154,18 @@ function tick(remaining = 1) {
       return
     }
   } else {
-    if (running && ui.auto && g.tick >= repeatAt && g.result) send()
+    if (!g.rally && running && ui.auto && g.tick >= repeatAt && g.result) send()
     const input = {}
     if (queue) {
-      input.feed = queue
+      if (queue === 'serve') input.serve = true
+      else {
+        input.feed = queue
+        total++
+        repeatAt = g.tick + Math.round(ui.interval / dt)
+        sound('feed')
+      }
       queue = undefined
-      total++
-      repeatAt = g.tick + Math.round(ui.interval / dt)
       history = []
-      sound('feed')
     }
     if (action) {
       input.action = action
@@ -175,11 +196,11 @@ function tick(remaining = 1) {
     const leftDown = left.planted
     const rightDown = right.planted
     tape.record(g, input)
-    if (g.event && g.hits.at(-1)?.tick === g.tick) {
+    if (!g.rally && g.event && g.hits.at(-1)?.tick === g.tick) {
       if (g.hits.length === 1) contacts++
       lastExit = g.hits.at(-1).exit
     }
-    if (g.event) sound(g.event, g.speed)
+    if (g.event) sound(g.event, g.rally?.last?.tick === g.tick ? g.rally.last.speed : g.speed)
     if (g.speed > 19 && g.tick > whoosh) {
       sound('swing')
       whoosh = g.tick + 123
@@ -187,7 +208,7 @@ function tick(remaining = 1) {
     // Trigger once on touchdown, even if both feet land together.
     if ((!leftDown && left.planted) || (!rightDown && right.planted)) sound('step')
   }
-  if (g.release === g.tick) history = []
+  if (!g.rally && g.release === g.tick) history = []
   if (g.tick % 3 === 0) {
     history.push([g.c.pose.center.clone(), g.s?.p.clone()])
     if (history.length > 600) history.shift()
@@ -333,7 +354,9 @@ el('close').onclick = () => panel()
 el('export').onclick = () => {
   const a = document.createElement('a')
   a.href = URL.createObjectURL(
-    new Blob([(tape.last ?? tape).save(live.release)], { type: 'application/json' }),
+    new Blob([(tape.last ?? tape).save(live.rally?.start ?? live.release)], {
+      type: 'application/json',
+    }),
   )
   a.download = 'rally-inputs.json'
   a.click()
@@ -356,10 +379,13 @@ el('file').onchange = async (e) => {
     el('notice').textContent = 'Choose a Rally Lab recording from this build.'
   }
 }
-const preset = el('preset')
-for (const name in feeds) preset.add(new Option(name, name))
+const practice = document.createElement('optgroup')
+practice.label = 'Practice'
+for (const name in feeds) practice.append(new Option(name, name))
+preset.append(practice)
 preset.onchange = () => {
-  ui.feed = [...feeds[preset.value]]
+  if (feeds[preset.value]) ui.feed = [...feeds[preset.value]]
+  if (!!live.rally !== (preset.value === 'cpu')) reset()
   ranges()
   preset.blur()
 }
@@ -415,8 +441,8 @@ function ranges() {
 for (const id of ['debug', 'paths', 'auto', 'shuffle', 'guide'])
   el(id).onchange = (e) => (ui[id] = e.target.checked)
 el('restore').onclick = () => {
-  preset.value = 'High lift'
-  ui.feed = [...feeds[preset.value]]
+  if (!live.rally) preset.value = 'High lift'
+  ui.feed = [...feeds['High lift']]
   Object.assign(model, defaults)
   params = { ...defaults }
   ui.interval = 3.5
@@ -431,17 +457,17 @@ for (const [name, key] of Object.entries({
   'Split step': 'Shift',
   Lunge: 'E',
   Dive: 'Q',
-  'Send shuttle': 'Enter',
+  'Start point / send shuttle': 'Enter',
   'Swing at pad position': 'X',
   'Center pad': 'Z',
   'Switch swing mode and reset': 'B',
-  'Reset stance': 'R',
+  'Reset court and score': 'R',
   'Pause / step': 'P / .',
   'Slow motion': 'T',
   Camera: 'C',
   'Depth guides': 'G',
   'Replay / return': 'V',
-  'Controls / feed settings': 'H / F',
+  'Controls / settings': 'H / F',
   Analysis: '`',
   Sound: 'M',
   'Release mouse': 'Esc',
@@ -466,6 +492,7 @@ function hud(g) {
   const time = (tick - g.release) * dt
   const a = g.assist
   const aid =
+    !g.rally &&
     !a &&
     ui.guide &&
     !ui.shuffle &&
@@ -609,6 +636,27 @@ function hud(g) {
       if (far) title = 'Move closer with WASD'
     }
   }
+  const r = g.rally
+  if (r) {
+    if (!s) {
+      stage = 'Singles · Vs CPU'
+      title = locked() ? 'Press Enter to start' : 'Click court to play'
+      tip = locked()
+        ? 'The player in blue serves · WASD to move'
+        : 'Enter starts a point · H for controls'
+    } else if (result) {
+      stage = r.reason + ' · ' + r.shots + (r.shots === 1 ? ' shot' : ' shots')
+      title = result
+      tip = 'Enter for next point · V to replay'
+    } else if (r.turn === 'cpu') {
+      stage = r.shots ? 'Rally · ' + r.shots + ' shots' : 'First shot'
+      title = r.shots ? 'CPU to play' : 'CPU serving'
+      tip = r.shots ? 'Recover with WASD · Watch the racket' : 'Get ready to return'
+    } else if (!a) {
+      title = 'Your return'
+      tip = 'Prepare with the mouse · WASD to move'
+    }
+  }
   if (replay && !paused) {
     title = h ? h.kind : 'Replay'
     tip = 'C changes camera · P pauses · V returns to practice'
@@ -625,10 +673,16 @@ function hud(g) {
   set('prompt', title)
   set('tip', tip)
   const exit = replay ? h?.exit : lastExit
-  set('score', contacts + ' / ' + total)
-  set('exit', exit ? Math.round(exit * 3.6) + '' : '–')
+  el('machine').hidden = !!live.rally
+  set('activity', r ? 'Singles' : 'Practice')
+  set('scoreLabel', r ? 'You · CPU' : 'Contacts')
+  set('exitLabel', r ? 'Rally' : 'Exit speed')
+  set('unit', r ? 'shots' : 'km/h')
+  set('score', r ? r.you + ' – ' + r.cpu : contacts + ' / ' + total)
+  set('exit', r ? String(r.shots) : exit ? Math.round(exit * 3.6) + '' : '–')
   const cue = a ? Math.max(dt, a.cue) : 1.35
-  el('meter').hidden = !(a ? ui.guide : aid) || !s || !!h || !!result || time > cue + 0.27
+  el('meter').hidden =
+    r?.turn === 'cpu' || !(a ? ui.guide : aid) || !s || !!h || !!result || time > cue + 0.27
   if (!el('meter').hidden) {
     el('meterfill').style.width = clamp((time / cue) * 0.85) * 100 + '%'
     // A practice cue only. Actual contact depends on the stance and the feed.
@@ -639,7 +693,7 @@ function hud(g) {
     replay ? 'Replay' : '',
     frozen() ? 'Paused' : '',
     rate < 1 ? rate + '×' : '',
-    ui.auto ? 'Auto feed' : '',
+    ui.auto && !r ? 'Auto feed' : '',
   ]
     .filter(Boolean)
     .join('  ·  ')

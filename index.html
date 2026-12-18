@@ -20,7 +20,7 @@
           <path d="M5 21 15 29A6.5 6.5 0 0 1 5 21" /></svg
         >Rally Lab
       </div>
-      <div class="tag">Practice</div>
+      <div class="tag" id="activity">Singles</div>
       <div class="spacer"></div>
       <select
         id="mode"
@@ -32,8 +32,9 @@
         <option value="manual">Manual swing</option>
       </select>
       <div class="group">
-        <select id="preset" aria-label="Feed preset"></select
-        ><button id="tune" title="Feed settings (F)" aria-label="Feed settings">
+        <select id="preset" aria-label="Opponent or feed preset">
+          <option value="cpu">Vs CPU</option></select
+        ><button id="tune" title="Settings (F)" aria-label="Settings">
           <svg viewBox="0 0 24 24">
             <path d="M3 7h5m4 0h9M3 17h9m4 0h5" />
             <circle cx="10" cy="7" r="2" />
@@ -53,15 +54,25 @@
         <button id="close" aria-label="Close">×</button>
       </div>
       <article id="settings" hidden>
-        <div id="feedRanges"></div>
-        <label class="check">Repeat automatically<input id="auto" type="checkbox" /></label>
-        <label class="check">Shuffle presets<input id="shuffle" type="checkbox" /></label>
+        <div id="machine">
+          <div id="feedRanges"></div>
+          <label class="check">Repeat automatically<input id="auto" type="checkbox" /></label>
+          <label class="check">Shuffle presets<input id="shuffle" type="checkbox" /></label>
+        </div>
         <label class="check">Swing timing guide<input id="guide" type="checkbox" checked /></label>
         <h3>Racket control</h3>
         <div id="mouseRange"></div>
         <button id="restore">Restore defaults</button>
       </article>
       <article id="controls" hidden>
+        <h3>Vs CPU</h3>
+        <p>
+          Press Enter to start a point. The player in blue serves. Use WASD to get into reach, then
+          slide in the lime band or tap X in Court pad. Return to base after each shot. Enter starts
+          the next point and R clears the score. Choose a feed preset instead of Vs CPU for
+          practice.
+        </p>
+        <h3>Practice</h3>
         <p>
           Click the court and press Enter for a High lift. In Court pad, slide in the timing band to
           swing. The pad below your feet represents the far court. Bottom means net, top means
@@ -149,8 +160,11 @@
         <div id="tip"></div>
       </div>
       <div id="stats">
-        <div><small>Contacts</small><strong id="score">0 / 0</strong></div>
-        <div><small>Exit speed</small><strong id="exit">–</strong><span>km/h</span></div>
+        <div><small id="scoreLabel">You · CPU</small><strong id="score">0 / 0</strong></div>
+        <div>
+          <small id="exitLabel">Rally</small><strong id="exit">–</strong
+          ><span id="unit">shots</span>
+        </div>
       </div>
     </footer>
     <nav>

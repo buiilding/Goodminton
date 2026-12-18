@@ -40,7 +40,11 @@ function forecast(g, time) {
 function plan(a, b, pad) {
   let best = Infinity
   const height = b.shoulder.y + 0.73
-  for (let i = 0; i < a.path.length; i++) {
+  // The opponent's footwork planner has already chosen a time along this path.
+  const chosen =
+    a.meet == null ? null : clamp(Math.round((a.meet - a.start) / sample), 0, a.path.length - 1)
+  const end = chosen == null ? a.path.length : chosen + 1
+  for (let i = chosen ?? 0; i < end; i++) {
     const p = a.path[i]
     const depth = b.p.z - p.z
     const side = p.x - b.p.x - 0.18
@@ -156,7 +160,7 @@ function arc(age, speed) {
 export function prepare(g, input) {
   const { assist: a, b, c, s, params } = g
   const time = (g.tick - (g.release ?? 0)) * dt
-  const incoming = s && !s.down && !g.hits.length
+  const incoming = s && !s.down && !g.hits.length && (!g.rally || g.rally.turn === 'you')
   if (input.feed) a.trim.set(0, 0, 0)
   a.face += ((input.face ?? 0) - a.face) * ease(40, dt)
   // On a soft pickup, keep the racket compact until the shuttle has

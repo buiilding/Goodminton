@@ -11,6 +11,7 @@ try {
   await page.clock.install({ time: new Date('2026-12-18T09:00:00Z') })
   await page.clock.pauseAt(new Date('2026-12-18T09:00:01Z'))
   await page.goto('http://127.0.0.1:5188')
+  await page.locator('#preset').selectOption('High lift')
   await page.clock.runFor(64)
   await page.locator('#mode').selectOption('assisted')
   assert.equal(await page.locator('#mode').inputValue(), 'assisted')

@@ -1,3 +1,4 @@
+import { serveSpot } from './rally.js'
 import { destination } from './courtPad.js'
 import * as T from 'three'
 import { v, sub, add, clamp, up, ease, front } from './math.js'
@@ -67,8 +68,8 @@ export function makeView(canvas) {
     m.quaternion.setFromUnitVectors(yAxis, sub(b, a).normalize())
     return m
   }
-  function shadow(w, d, opacity) {
-    const m = mesh(new T.CircleGeometry(1, 32), basic(0x00171d, opacity))
+  function shadow(w, d, opacity, parent) {
+    const m = mesh(new T.CircleGeometry(1, 32), basic(0x00171d, opacity), parent)
     m.rotation.x = -Math.PI / 2
     m.scale.set(w, d, 1)
     return m
@@ -123,94 +124,128 @@ export function makeView(canvas) {
   const gun = box(v(), v(0.34, 0.26, 0.4), dark, feeder)
   const muzzle = box(v(), v(0.23, 0.092, 0.04), accent, feeder)
   for (const side of [-1, 1]) line(v(0, 0.35, 0), v(0.25 * side, 0.04, 0), 0.027, steel, feeder)
-  shadow(0.35, 0.22, 0.4).position.set(0, 0.006, machineZ)
-  const skin = matte(0xc67c52),
-    shirt = matte(0xff5a24),
-    shorts = matte(0x18243a),
-    sock = matte(0xf1f5ef),
-    hair = matte(0x291f24)
-  function limb(mat, r1, r2 = r1) {
-    const m = mesh(new T.CylinderGeometry(r2, r1, 1, 14), mat)
-    return (a, b) => {
-      m.position.lerpVectors(a, b, 0.5)
-      m.scale.y = a.distanceTo(b)
-      m.quaternion.setFromUnitVectors(yAxis, sub(b, a).normalize())
+  shadow(0.35, 0.22, 0.4, feeder).position.set(0, 0.006, 0)
+  function athlete(far) {
+    const root = new T.Group()
+    if (far) root.rotation.y = Math.PI
+    scene.add(root)
+    const skin = matte(0xc67c52),
+      shirt = matte(far ? 0x49bcff : 0xff5a24),
+      shorts = matte(0x18243a),
+      sock = matte(0xf1f5ef),
+      hair = matte(0x291f24)
+    function limb(mat, r1, r2 = r1) {
+      const m = mesh(new T.CylinderGeometry(r2, r1, 1, 14), mat, root)
+      return (a, b) => {
+        m.position.lerpVectors(a, b, 0.5)
+        m.scale.y = a.distanceTo(b)
+        m.quaternion.setFromUnitVectors(yAxis, sub(b, a).normalize())
+      }
+    }
+    const torso = mesh(new T.CylinderGeometry(1, 0.78, 1, 18), shirt, root)
+    const pelvis = ball(1, shorts, root)
+    pelvis.scale.set(0.186, 0.135, 0.131)
+    const collar = limb(shirt, 0.074),
+      neck = limb(skin, 0.062),
+      head = ball(1, skin, root),
+      cap = ball(1, hair, root)
+    head.scale.set(0.098, 0.128, 0.106)
+    cap.scale.set(0.105, 0.102, 0.112)
+    const feet = [0, 1].map(() => {
+      const thigh = limb(skin, 0.079, 0.056),
+        hem = limb(shorts, 0.098, 0.092),
+        knee = ball(0.057, skin, root)
+      const shin = limb(skin, 0.059, 0.036),
+        socks = limb(sock, 0.047, 0.052),
+        shoe = ball(1, sock, root)
+      const contact = shadow(0.119, 0.188, 0.39, root)
+      shoe.scale.set(0.074, 0.065, 0.146)
+      return (f) => {
+        thigh(f.hip, f.knee)
+        hem(f.hip, f.hip.clone().lerp(f.knee, 0.52))
+        knee.position.copy(f.knee)
+        shin(f.knee, f.p)
+        socks(f.p, f.p.clone().lerp(f.knee, 0.33))
+        shoe.position.copy(add(f.p, f.toe, 0.043))
+        shoe.position.y -= 0.014
+        shoe.rotation.y = Math.atan2(f.toe.x, f.toe.z)
+        contact.position.set(shoe.position.x, 0.005, shoe.position.z)
+        contact.rotation.z = shoe.rotation.y
+        contact.material.opacity = clamp(0.48 - f.p.y, 0.04, 0.5)
+      }
+    })
+    const arms = [0, 1].map(() => {
+      const shoulder = ball(0.072, shirt, root),
+        upper = limb(skin, 0.053, 0.04),
+        sleeve = limb(shirt, 0.071, 0.062)
+      const fore = limb(skin, 0.046, 0.028),
+        elbow = ball(0.042, skin, root),
+        palm = ball(0.052, skin, root),
+        band = limb(sock, 0.037)
+      return (a, b, c) => {
+        shoulder.position.copy(a)
+        upper(a, b)
+        sleeve(a, a.clone().lerp(b, 0.41))
+        fore(b, c)
+        elbow.position.copy(b)
+        palm.position.copy(c)
+        band(c.clone().lerp(b, 0.15), c.clone().lerp(b, 0.27))
+      }
+    })
+    const ground = shadow(0.43, 0.26, 0.25, root)
+    const racket = new T.Group()
+    root.add(racket)
+    line(v(0, -spec.grip), v(0, 0.087), 0.016, dark, racket)
+    line(v(0, 0.087), v(0, spec.head - spec.length), 0.007, white, racket)
+    const hoop = mesh(new T.TorusGeometry(1, 0.052, 8, 56), accent, racket)
+    hoop.position.y = spec.head
+    hoop.scale.set(spec.width, spec.length, 0.1)
+    const bed = []
+    for (let i = -8; i <= 8; i++) {
+      const h = i / 9,
+        k = Math.sqrt(1 - h * h)
+      for (const swap of [true, false])
+        for (const sign of [-1, 1])
+          bed.push(
+            v((swap ? h : sign * k) * spec.width, spec.head + (swap ? sign * k : h) * spec.length),
+          )
+    }
+    racket.add(
+      new T.LineSegments(
+        new T.BufferGeometry().setFromPoints(bed),
+        new T.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.62 }),
+      ),
+    )
+    return (player, depth) => {
+      root.visible = !!player
+      if (!player) return
+      const { b, c } = player,
+        pose = c.pose
+      hoop.material = depth ? blueHoop : accent
+      ground.position.set(b.p.x, 0.003, b.p.z)
+      ground.material.opacity = 0.27 - b.air * 0.23
+      feet.forEach((fn, i) => fn(b.feet[i]))
+      pelvis.position.copy(b.pelvis)
+      pelvis.rotation.y = -b.hipTurn
+      const spine = sub(b.chest, b.pelvis),
+        side = sub(b.shoulder, b.left).normalize()
+      torso.position.lerpVectors(b.pelvis, b.chest, 0.51)
+      torso.scale.set(0.205, spine.length() + 0.042, 0.137)
+      torso.quaternion.setFromRotationMatrix(
+        new T.Matrix4().makeBasis(side, spine.normalize(), side.clone().cross(spine)),
+      )
+      arms[0](b.shoulder, c.elbow, pose.grip)
+      arms[1](b.left, b.freeElbow, b.free)
+      collar(b.shoulder, b.left)
+      neck(b.chest, b.head)
+      head.position.copy(b.head)
+      cap.position.copy(b.head).add(v(0, 0.046, 0.015))
+      racket.position.copy(pose.grip)
+      racket.quaternion.copy(pose.q)
     }
   }
-  const torso = mesh(new T.CylinderGeometry(1, 0.78, 1, 18), shirt)
-  const pelvis = ball(1, shorts)
-  pelvis.scale.set(0.186, 0.135, 0.131)
-  const collar = limb(shirt, 0.074),
-    neck = limb(skin, 0.062),
-    head = ball(1, skin),
-    cap = ball(1, hair)
-  head.scale.set(0.098, 0.128, 0.106)
-  cap.scale.set(0.105, 0.102, 0.112)
-  const feet = [0, 1].map(() => {
-    const thigh = limb(skin, 0.079, 0.056),
-      hem = limb(shorts, 0.098, 0.092),
-      knee = ball(0.057, skin)
-    const shin = limb(skin, 0.059, 0.036),
-      socks = limb(sock, 0.047, 0.052),
-      shoe = ball(1, sock)
-    const contact = shadow(0.119, 0.188, 0.39)
-    shoe.scale.set(0.074, 0.065, 0.146)
-    return (f) => {
-      thigh(f.hip, f.knee)
-      hem(f.hip, f.hip.clone().lerp(f.knee, 0.52))
-      knee.position.copy(f.knee)
-      shin(f.knee, f.p)
-      socks(f.p, f.p.clone().lerp(f.knee, 0.33))
-      shoe.position.copy(add(f.p, f.toe, 0.043))
-      shoe.position.y -= 0.014
-      shoe.rotation.y = Math.atan2(f.toe.x, f.toe.z)
-      contact.position.set(shoe.position.x, 0.005, shoe.position.z)
-      contact.rotation.z = shoe.rotation.y
-      contact.material.opacity = clamp(0.48 - f.p.y, 0.04, 0.5)
-    }
-  })
-  const arms = [0, 1].map(() => {
-    const shoulder = ball(0.072, shirt),
-      upper = limb(skin, 0.053, 0.04),
-      sleeve = limb(shirt, 0.071, 0.062)
-    const fore = limb(skin, 0.046, 0.028),
-      elbow = ball(0.042, skin),
-      palm = ball(0.052, skin),
-      band = limb(sock, 0.037)
-    return (a, b, c) => {
-      shoulder.position.copy(a)
-      upper(a, b)
-      sleeve(a, a.clone().lerp(b, 0.41))
-      fore(b, c)
-      elbow.position.copy(b)
-      palm.position.copy(c)
-      band(c.clone().lerp(b, 0.15), c.clone().lerp(b, 0.27))
-    }
-  })
-  const ground = shadow(0.43, 0.26, 0.25)
-  const racket = new T.Group()
-  scene.add(racket)
-  line(v(0, -spec.grip), v(0, 0.087), 0.016, dark, racket)
-  line(v(0, 0.087), v(0, spec.head - spec.length), 0.007, white, racket)
-  const hoop = mesh(new T.TorusGeometry(1, 0.052, 8, 56), accent, racket)
-  hoop.position.y = spec.head
-  hoop.scale.set(spec.width, spec.length, 0.1)
-  const bed = []
-  for (let i = -8; i <= 8; i++) {
-    const h = i / 9,
-      k = Math.sqrt(1 - h * h)
-    for (const swap of [true, false])
-      for (const sign of [-1, 1])
-        bed.push(
-          v((swap ? h : sign * k) * spec.width, spec.head + (swap ? sign * k : h) * spec.length),
-        )
-  }
-  racket.add(
-    new T.LineSegments(
-      new T.BufferGeometry().setFromPoints(bed),
-      new T.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.62 }),
-    ),
-  )
+  const human = athlete(false),
+    opponent = athlete(true)
   const shuttle = new T.Group()
   scene.add(shuttle)
   const skirt = mesh(new T.CylinderGeometry(0.012, 0.033, 0.061, 16, 1, true), white, shuttle)
@@ -293,32 +328,21 @@ export function makeView(canvas) {
   function draw(g, ui, elapsed, history) {
     const { b, c, s } = g,
       pose = c.pose
-    const y = (g.s && !g.s.down ? g.delivery : ui.feed)[3]
+    const y = (g.s && !g.s.down && !g.rally ? g.delivery : ui.feed)[3]
     tube.position.y = y / 2
     tube.scale.y = y
     gun.position.y = y
     muzzle.position.set(0, y, 0.205)
-    ground.position.set(b.p.x, 0.003, b.p.z)
-    ground.material.opacity = 0.27 - b.air * 0.23
-    feet.forEach((fn, i) => fn(b.feet[i]))
-    pelvis.position.copy(b.pelvis)
-    pelvis.rotation.y = -b.hipTurn
-    const spine = sub(b.chest, b.pelvis),
-      side = sub(b.shoulder, b.left).normalize()
-    torso.position.lerpVectors(b.pelvis, b.chest, 0.51)
-    torso.scale.set(0.205, spine.length() + 0.042, 0.137)
-    torso.quaternion.setFromRotationMatrix(
-      new T.Matrix4().makeBasis(side, spine.normalize(), side.clone().cross(spine)),
-    )
-    arms[0](b.shoulder, c.elbow, pose.grip)
-    arms[1](b.left, b.freeElbow, b.free)
-    collar(b.shoulder, b.left)
-    neck(b.chest, b.head)
-    head.position.copy(b.head)
-    cap.position.copy(b.head).add(v(0, 0.046, 0.015))
-    racket.position.copy(pose.grip)
-    racket.quaternion.copy(pose.q)
-    shuttle.visible = mark.visible = shade.visible = !!s
+    feeder.visible = !g.rally
+    human(g, ui.depth)
+    opponent(g.cpu, false)
+    mark.visible = shade.visible = !!s
+    shuttle.visible = !!s || !!g.rally
+    if (g.rally && !s) {
+      shuttle.position.copy(serveSpot)
+      shuttle.quaternion.setFromUnitVectors(up, v(-0.05, -0.02, 0.06).normalize())
+      shuttle.scale.setScalar(1.5)
+    }
     if (s) {
       shuttle.position.copy(s.p)
       shuttle.quaternion.setFromUnitVectors(up, s.nose)
@@ -337,7 +361,9 @@ export function makeView(canvas) {
       mark.position.set(s.p.x, 0.007, s.p.z)
       mark.material.opacity = 0.92
       mark.scale.setScalar(s.down ? 2.1 : 1)
-      mark.material.color.set(s.down && g.result !== 'In' ? 0xff9d70 : 0xdeff66)
+      mark.material.color.set(
+        s.down && (g.rally ? g.result !== 'You win' : g.result !== 'In') ? 0xff9d70 : 0xdeff66,
+      )
     }
     padTarget.visible = pin.visible = !!g.pad
     if (g.pad) {
@@ -345,9 +371,8 @@ export function makeView(canvas) {
       padTarget.position.set(p.x, 0.013, p.z)
       pin.position.copy(padTarget.position)
     }
-    const compare = ui.depth && !s?.down && !g.hits.length
+    const compare = ui.depth && !s?.down && !g.hits.length && (!g.rally || g.rally.turn === 'you')
     headMark.visible = stringSpot.visible = compare
-    hoop.material = ui.depth ? blueHoop : accent
     headMark.position.set(pose.center.x, 0.009, pose.center.z)
     stringSpot.position.copy(pose.center)
     headDrop(pose.center, compare)

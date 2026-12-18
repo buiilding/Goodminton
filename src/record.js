@@ -25,7 +25,7 @@ export class Tape {
     }
     this.chunks.at(-1).inputs.push(input)
     step(g, input)
-    if (input.feed) this.last = null
+    if (input.feed || input.serve) this.last = null
     if (g.finish === g.tick) this.last = this.snapshot()
   }
   save(release) {

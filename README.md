@@ -1,6 +1,6 @@
 # Rally Lab
 
-A right-handed, single-shuttle badminton practice simulator. The court opens straight into practice. Everything runs locally in the browser.
+A right-handed badminton simulator with singles rallies against a computer opponent and repeatable practice drills. Everything runs locally in the browser.
 
 ## Run
 
@@ -11,11 +11,21 @@ npm ci
 npm run dev
 ```
 
-Open [the practice court](http://127.0.0.1:5188). The first command is only needed on a fresh checkout.
+Open [the court](http://127.0.0.1:5188). The first command is only needed on a fresh checkout.
 
-## First contact
+## Play a rally
 
-**Court pad** opens by default on this branch. Start with **High lift** and stay at base.
+The court opens in **Vs CPU** with **Court pad** controls. Click the court and press **Enter**. You play in orange. The player in blue serves.
+
+1. Try tapping **X** in the lime timing band to return the serve down the middle. To place the shot yourself, slide in the band instead. Down-left aims for the left forecourt and up-right aims for the right back corner.
+2. Use **WASD** to get back into position as soon as you hit. The first exchange gives you time to settle in. Watch for wider and shorter replies as the rally develops.
+3. The score shows you first, then the CPU. Press **Enter** after a point to start the next one from base, **V** to replay the last rally (up to about 12 seconds), or **R** to clear the score.
+
+These are casual singles points. The CPU serves every time. There is no service rotation, game limit or online multiplayer. Press **Esc** to release the mouse and choose a practice feed from the **Vs CPU** menu. Changing between practice and singles resets the score.
+
+## First practice drill
+
+Select **High lift** in **Court pad** and stay at base.
 
 1. Click the court and press **Enter**. Slide as the timing bar reaches the lime band. Try **down-left** for a short left return, then **Enter** to repeat. Try **up-right** for the far right corner.
 2. Watch the little half-court below your shoes. The amber dot and fading trail show your mouse movement. The near edge is the net, the far edge is the baseline. The ring on the big court shows the intended landing. The dot returns to center after each swing, including a miss. The ring stays at the last target until you aim again or start another feed.
@@ -78,14 +88,14 @@ The wrist motion changes continuously with contact height and distance from the 
 | Shift | Split step. Aim the next push near landing, about 180 ms later |
 | Space | Jump. Direction at takeoff contributes horizontal velocity |
 | E / Q | Lunge / dive with the movement keys, forward by default |
-| Enter / R | Feed / reset stance and clear current shuttle |
-| Esc | Release mouse. A live feed pauses |
-| H / F / M | Help / feed and sensitivity / mute |
+| Enter / R | Start point or feed / reset stance, shuttle and singles score |
+| Esc | Release mouse. A live rally or feed pauses |
+| H / F / M | Help / settings / mute |
 | T | Cycle normal, half and quarter speed |
 | P / period | Pause or resume / step one 480 Hz tick |
 | G | Toggle depth guides (also switches shoulder framing in Follow) |
 | C | Broadcast, side, overhead, baseline and follow cameras. Movement axes stay fixed |
-| V | Replay last release, or the recent free swing. Press again to return to the paused live state |
+| V | Replay the last point, feed or recent free swing. Press again to return to the paused live state |
 | Backquote | Analysis panel. Close with × to keep overlays, uncheck them to hide |
 
 During replay use **C**, **P**, **T** and **period** to study the contact. In Analysis the pink dot is your request, lime is the actual head, cyan shows the normal and body center of mass, orange marks the contact and its normal. Closest is the sampled cork-minus-head vector in world meters. Bed coordinates are millimeters across, along and normal to the strings. Save the current input tape to JSON or play a saved tape. The recording includes the numerical initial state, feed and commands. The rolling buffer holds roughly 12 seconds and the last completed feed is retained until a new feed or reset. The format is local to this build.
@@ -102,7 +112,7 @@ node scripts/motion.js
 node scripts/probe.js
 ```
 
-With the development server running and Chrome installed, run `npm run browser`. It exercises the court, records poses, uses captured mouse movements for a return, and checks both immediate replay and saved-file playback. `npm run video` also requires FFmpeg. It captures the actual browser frames of the drill and its half-speed side replay to `output/overhead.mp4` without sound. The developer-only pose harness is excluded from production.
+With the development server running and Chrome installed, run `npm run browser`. It checks a seven-shot rally, a winning forecourt swipe, scoring, switching to practice, recorded poses, immediate replay and saved-file playback. `npm run video` also requires FFmpeg. It captures the actual browser frames of the drill and its half-speed side replay to `output/overhead.mp4` without sound. The developer-only pose harness is excluded from production.
 
 See [simulation and research notes](RESEARCH.md) for evidence, design decisions, validation results and the limits of this prototype.
 
