@@ -60,13 +60,16 @@ function plan(a, b, pad) {
 }
 // Absorb some timing error in the duration of the wind-up. The final
 // wrist acceleration still has to happen in real time.
-function startStroke(a, time, aim, span) {
+function startStroke(a, time, aim, span, pad = false) {
   const timing = time - a.cue
   // Keep more of a slightly late gesture available for reading. Very late
   // strokes run out of preparation and have to start the wrist arc at once.
   const slack = Math.min(0.012, span * 0.5) * ramp(0, 0.06, timing)
   const catchUp = timing < 0 ? 0.67 * timing : Math.max(0.44 * timing, timing - 0.048)
-  const lead = clamp(a.lead - catchUp + slack, swingLead, a.lead + 0.126)
+  // An early Court pad gesture can only stretch the wind-up a little.
+  // Compact preparations have less room to wait than full overheads.
+  const extra = pad ? 0.008 + 0.034 * ramp(0.72, 1.3, a.contact) : 0.126
+  const lead = clamp(a.lead - catchUp + slack, swingLead, a.lead + extra)
   const meet = time + lead
   return {
     start: time,
@@ -76,7 +79,9 @@ function startStroke(a, time, aim, span) {
     lastMotion: 0,
     speed: 0,
     point: a.point.clone(),
-    intercept: clamp(meet, a.contact - 0.09, a.contact + 0.116),
+    // Keep an early swing near the prepared contact point. If the wrist
+    // arrives first, it follows through while the shuttle is still approaching.
+    intercept: clamp(meet, a.contact - (pad ? 0.015 : 0.09), a.contact + 0.116),
   }
 }
 
@@ -171,10 +176,11 @@ export function prepare(g, input) {
   }
   let motion = v()
   if (g.pad) {
-    if (movePad(g, input, time, incoming)) a.stroke = startStroke(a, time, v(), dt)
+    if (movePad(g, input, time, incoming)) a.stroke = startStroke(a, time, v(), dt, true)
     updateAim(g, time, input)
   } else motion = gesture(a, input, params.sensitivity, incoming, time)
-  const ready = incoming && time > a.cue - 0.68 && time < a.cue + 0.24
+  const ready =
+    incoming && (!g.pad || g.pull === null) && time > a.cue - 0.68 && time < a.cue + 0.24
   const stroke = a.stroke,
     goal = a.goal
   if (!g.pad && a.phase === 'ready' && (ready || stroke)) {

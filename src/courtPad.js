@@ -6,8 +6,10 @@ import { spec } from './arm.js'
 // relative motion. Each completed swing gives the next one a fresh origin.
 export const trailTicks = Math.round(0.75 / dt)
 export const gapTicks = Math.round(0.1 / dt)
-// Use the same opening as the visible timing band, even with guides off.
+// The lime band recommends timing. The swing can begin before it.
 export const cueBand = (cue) => Math.min(0.09, cue * 0.16)
+// For a fast feed, reserve roughly the first half of the approach for footwork.
+export const earlyLimit = (cue) => Math.min(0.225, cue * 0.52)
 const settleTicks = Math.round(0.1 / dt)
 export const slideBlocked = (pad) => pad.early > 2
 
@@ -56,7 +58,7 @@ export function movePad(g, input, time, incoming) {
   // Reject the entire premature gesture, including its tail inside the band.
   // Allow two units of incidental movement before requiring a quiet interval.
   if (input.feed || tick - pad.lastEarly >= settleTicks) pad.early = 0
-  if (incoming && !a.stroke && (time < a.cue - cueBand(a.cue) || slideBlocked(pad))) {
+  if (incoming && !a.stroke && (time < a.cue - earlyLimit(a.cue) || slideBlocked(pad))) {
     if (length) {
       pad.early += length
       pad.lastEarly = tick
@@ -64,7 +66,7 @@ export function movePad(g, input, time, incoming) {
     return false
   }
   if (length) trace(pad, tick, motion)
-  if (!incoming || a.stroke) return false
+  if (!incoming || a.stroke || g.pull !== null) return false
   // Opposing movements cancel instead of accumulating toward a swing.
   if (time <= a.cue + 0.24) pad.draw.add(motion)
   return input.hit || (length > 0 && pad.draw.length() >= 9)

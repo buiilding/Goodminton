@@ -539,14 +539,12 @@ function hud(g) {
         (a.phase === 'prepare' ? 'Preparing' : a.phase === 'ready' ? 'Ready' : 'Swing') +
         ' · ' +
         face
-      if (s)
-        title = a.stroke
-          ? 'Swinging'
-          : ui.guide && far
-            ? 'Move into reach'
-            : ui.guide
-              ? swingHint + ' in the band'
-              : swingHint + ' to swing'
+      if (s) {
+        if (a.stroke) title = g.pad && a.phase === 'follow' ? 'Follow-through' : 'Swinging'
+        else if (g.pad && g.pull !== null) title = 'Recovering'
+        else if (ui.guide && far) title = 'Move into reach'
+        else title = swingHint + (ui.guide ? ' in the band' : ' to swing')
+      }
       tip = g.pad
         ? locked()
           ? padHint
@@ -591,11 +589,17 @@ function hud(g) {
       title =
         g.pull === null
           ? swingHint + ' to swing'
-          : Math.abs(offset) > 0.095
+          : Math.abs(offset) > (g.pad ? cueBand(a.cue) : 0.095)
             ? offset < 0
               ? 'Early swing'
               : 'Late swing'
             : 'Closest pass'
+      if (g.pad && g.pull !== null && offset < -cueBand(a.cue) && ui.guide && g.closest)
+        tip =
+          Math.round(-offset * 1000) +
+          ' ms early · ' +
+          Math.round(g.closest.distance * 100) +
+          ' cm from string center'
       if (g.pull === null)
         tip = g.pad
           ? padHint

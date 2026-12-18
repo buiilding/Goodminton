@@ -88,20 +88,55 @@ try {
   await page.keyboard.press('x')
   await page.clock.runFor(2400)
   assert.equal(await page.evaluate(() => lab.state().result), 'In')
-  // Start before the timing band and keep moving past the opening.
+  // Start well before the stroke window and keep moving past its opening.
   await page.keyboard.press('r')
   await page.keyboard.press('Enter')
-  await page.clock.runFor(1024)
+  await page.clock.runFor(912)
   await slide(1)
   assert.equal(await page.locator('#prompt').textContent(), 'Too early')
   assert.deepEqual(await page.evaluate(() => lab.state().pad.cursor.toArray()), [0, 0, 0])
   assert.equal(await page.evaluate(() => lab.state().pull), null)
-  await page.clock.runFor(112)
+  await page.clock.runFor(176)
   assert.notEqual(await page.locator('#prompt').textContent(), 'Too early')
   await slide(-1)
   await page.clock.runFor(2304)
   assert.equal(await page.evaluate(() => lab.state().result), 'In')
   assert.ok(await page.evaluate(() => lab.state().s.p.x < -2 && -lab.state().s.p.z < 1.5))
+  // The same slide, starting moderately early, must carry through the
+  // normal contact zone while the cork is still above it.
+  await page.keyboard.press('r')
+  await page.keyboard.press('Enter')
+  await page.clock.runFor(1040)
+  await slide(1)
+  assert.equal(await page.evaluate(() => lab.state().assist.phase), 'swing')
+  await page.clock.runFor(256)
+  assert.equal(await page.evaluate(() => lab.state().assist.phase), 'follow')
+  await page.clock.runFor(800)
+  const miss = await page.evaluate(() => {
+    const { release, closest, hits, result, pull, assist } = lab.state()
+    return {
+      release,
+      time: closest.time,
+      dy: closest.delta.y,
+      delay: assist.cue - pull,
+      hits: hits.length,
+      result,
+    }
+  })
+  console.log('Early pass', miss)
+  assert.equal(miss.result, 'Miss')
+  assert.equal(miss.hits, 0)
+  assert.ok(miss.delay > 0.13 && miss.delay < 0.17 && miss.dy > 0.22 && miss.dy < 0.5)
+  assert.equal(await page.locator('#prompt').textContent(), 'Early swing')
+  await page.keyboard.press('v')
+  await page.keyboard.press('c')
+  const replayStart = await page.evaluate(() => lab.state().tick)
+  await page.clock.runFor(Math.round(1000 * (miss.time + (miss.release - replayStart) / 480)))
+  await page.screenshot({ path: 'output/playwright/early-pass.png' })
+  await page.clock.runFor(96)
+  await page.screenshot({ path: 'output/playwright/early-follow.png' })
+  assert.equal(await page.evaluate(() => lab.state().assist.phase), 'follow')
+  await page.keyboard.press('v')
   await page.keyboard.press('b')
   await page.clock.runFor(64)
   assert.ok(await pad.isHidden())

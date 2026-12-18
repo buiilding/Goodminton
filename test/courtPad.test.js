@@ -4,7 +4,7 @@ import { create, step } from '../src/sim.js'
 import { Tape } from '../src/record.js'
 import { feeds } from '../src/feeds.js'
 import { dt } from '../src/math.js'
-import { cueBand, destination, slideBlocked, trailTicks } from '../src/courtPad.js'
+import { destination, earlyLimit, slideBlocked, trailTicks } from '../src/courtPad.js'
 
 const fresh = () => create({ courtPad: true })
 function play(
@@ -144,18 +144,18 @@ test('jiggling into the band never moves the dot or starts a stroke', () => {
 })
 
 // The contact estimate changes as the player prepares.
-function advanceBeforeBand(g, ticks) {
+function advanceBeforeWindow(g, ticks) {
   for (let i = 1; i < 800; i++) {
-    const opening = Math.ceil((g.assist.cue - cueBand(g.assist.cue)) / dt)
+    const opening = Math.ceil((g.assist.cue - earlyLimit(g.assist.cue)) / dt)
     if (i === opening - ticks) return
     step(g)
   }
-  assert.fail('timing band did not open')
+  assert.fail('swing window did not open')
 }
-test('an early slide must stop before a new slide can start', () => {
+test('a very early slide must stop before a new slide can start', () => {
   const g = fresh()
   step(g, { feed: true })
-  advanceBeforeBand(g, 10)
+  advanceBeforeWindow(g, 10)
   for (let i = 0; i < 15; i++) step(g, { dx: 5 })
   assert.ok(slideBlocked(g.pad))
   assert.equal(g.pad.cursor.length(), 0)
@@ -163,6 +163,7 @@ test('an early slide must stop before a new slide can start', () => {
   assert.equal(g.pull, null)
   for (let i = 0; i < 48; i++) step(g)
   assert.ok(!slideBlocked(g.pad))
+  while ((g.tick - g.release) * dt < g.assist.cue) step(g)
   for (let i = 0; i < 48; i++) step(g, { dx: -150 / 48, dy: 115 / 48 })
   assert.ok(g.assist.stroke)
   for (let i = 0; i < 1600 && !g.result; i++) step(g)
@@ -173,7 +174,7 @@ test('an early slide must stop before a new slide can start', () => {
 test('minor trackpad drift is ignored and reversals cannot build up swing distance', () => {
   const g = fresh()
   step(g, { feed: true })
-  advanceBeforeBand(g, 1)
+  advanceBeforeWindow(g, 1)
   step(g, { dx: 1, dy: 1 })
   assert.equal(g.pad.cursor.length(), 0)
   for (let i = 0; i < 16; i++) step(g, { dx: i % 2 ? -3 : 3 })
@@ -193,4 +194,52 @@ test('a recording made before early-slide detection can still play a clean swipe
   const replay = loaded.replay(loaded.start)
   while (replay.next()) {}
   assert.deepEqual(replay.state.s.p, shot.s.p)
+})
+
+test('earlier high-lift swipes pass farther beneath the same falling cork', () => {
+  function attempt(early) {
+    const g = fresh()
+    const control = fresh()
+    for (const state of [g, control]) step(state, { feed: true })
+    let first,
+      peak = 0,
+      follow = false
+    for (let i = 1; i < 1600 && !g.result; i++) {
+      if (first === undefined && i * dt >= g.assist.cue - early) first = i
+      const swipe = first !== undefined && i < first + 48
+      step(g, swipe ? { dx: 150 / 48, dy: -115 / 48 } : {})
+      step(control)
+      if (g.assist.phase === 'swing') peak = Math.max(peak, g.speed)
+      if (g.assist.phase === 'follow') follow = true
+      if (g.hits.length) break
+    }
+    return { g, control, peak, follow }
+  }
+  assert.equal(attempt(0).g.hits[0].kind, 'Strings')
+  assert.equal(attempt(0.095).g.hits[0].kind, 'Frame')
+  let previous = 0
+  for (const early of [0.105, 0.15, 0.2]) {
+    const { g, control, peak, follow } = attempt(early)
+    assert.ok(peak > 10 && follow)
+    assert.equal(g.result, 'Miss')
+    assert.deepEqual(g.s.p, control.s.p)
+    assert.ok(g.closest.distance > previous + 0.08)
+    assert.ok(g.closest.delta.y > 0 && g.closest.time < g.assist.contact)
+    assert.ok(g.closest.distance < 0.65)
+    previous = g.closest.distance
+  }
+})
+
+test('a missed stroke cannot re-trigger on the same shuttle', () => {
+  const g = fresh()
+  step(g, { feed: true })
+  while ((g.tick - g.release) * dt < g.assist.cue - 0.18) step(g)
+  step(g, { dx: 150, dy: -115 })
+  const pull = g.pull
+  assert.notEqual(pull, null)
+  for (let i = 0; i < 650 && !g.result; i++) {
+    step(g, { hit: true })
+    assert.equal(g.pull, pull)
+  }
+  assert.equal(g.result, 'Miss')
 })

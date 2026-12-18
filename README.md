@@ -22,7 +22,9 @@ Open [the practice court](http://127.0.0.1:5188). The first command is only need
 3. For more precision, position the dot before the feed and tap **X** in the band. A quick slide requests a flatter flight than a held aim. You can also hold **left mouse** for a steeper return or **right mouse** for more height.
 4. Use **WASD** to get into reach. Position and timing still matter. Compare the ring with the actual landing and try the same placement from closer to the net. **F** adjusts sensitivity and **T** slows time.
 
-Once the shuttle is in flight, wait for the lime band to start your slide. An early slide leaves the dot in place and shows **Too early**. Stop moving the mouse for 100 ms, then slide again. Moving continuously into the band keeps the pad blocked. You can still set a target before feeding and tap **X** in the band.
+Use the lime band as a timing guide. Start a little early and the shuttle can clip the frame or sail over the racket. You get one stroke per feed. After an early miss, the guide shows how early you started and how close the cork came to the center of the strings. Press **V**, then **C** for a side replay.
+
+A **very early** slide leaves the dot in place and shows **Too early**. Stop moving for 100 ms before trying again. Continuous jiggling keeps the pad blocked.
 
 The browser supplies relative mouse movement. A slide from center to the upper right takes about 150 units right and 115 up at default sensitivity. The cursor stops at the edges. Press **Z** to clear an aim before swinging.
 
