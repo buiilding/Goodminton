@@ -54,7 +54,7 @@ export function player() {
   }
 }
 const durations = { lunge: 0.74, dive: 1.44 }
-export function move(b, { x = 0, z = 0, action }, intent) {
+export function move(b, { x = 0, z = 0, action }, intent, stretch) {
   const dir = v(x, 0, z).normalize()
   if (!b.u.lengthSq() && Math.abs(dir.x) > 0.5) b.next = Math.sign(dir.x)
   b.age += dt
@@ -266,6 +266,7 @@ export function move(b, { x = 0, z = 0, action }, intent) {
     .multiplyScalar(1 - b.reach * 0.8)
     .addScaledVector(b.dir, b.prone * 0.58 + b.reach * 0.296)
   tilt.z += -0.077 + wind * 0.12
+  if (stretch) tilt.add(stretch)
   const spine = tilt.clone().clampLength(0, 0.508)
   spine.y = Math.sqrt(0.518 ** 2 - spine.lengthSq())
   b.chest = add(b.pelvis, spine)

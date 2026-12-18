@@ -1,3 +1,4 @@
+import { createAssist, prepare } from './assist.js'
 import { sub, dt } from './math.js'
 import { controller, swing, react, spec } from './arm.js'
 import { player, move } from './body.js'
@@ -5,12 +6,21 @@ import { flight, boundary, bounce, floorResult } from './flight.js'
 import { sweep, strike } from './impact.js'
 import { feed, feeds } from './feeds.js'
 export const defaults = { inertia: spec.inertia, cor: 0.81, L: 4.6, sensitivity: 1 }
-export function create() {
+export function create({ assisted = false } = {}) {
   const b = player(),
     c = controller()
   move(b, {}, c.target)
   swing(c, b, {}, defaults, true)
-  return { b, c, tick: 0, params: { ...defaults }, hits: [], speed: 0, lock: 0 }
+  return {
+    b,
+    c,
+    assist: assisted ? createAssist(b, c) : null,
+    tick: 0,
+    params: { ...defaults },
+    hits: [],
+    speed: 0,
+    lock: 0,
+  }
 }
 export function step(g, input = {}) {
   g.tick++
@@ -27,8 +37,11 @@ export function step(g, input = {}) {
   }
   const { b, c, s, params } = g,
     prev = c.pose
-  move(b, input, c.arm)
-  swing(c, b, input, params)
+  if (g.assist) prepare(g, input)
+  else {
+    move(b, input, c.arm)
+    swing(c, b, input, params)
+  }
   g.speed = c.pose.center.distanceTo(prev.center) / dt
   g.event = null
   if (!s || s.down) return
@@ -54,7 +67,7 @@ export function step(g, input = {}) {
         grip: c.pose.grip.clone(),
         cork: s.p.clone(),
       }
-    if (c.arm.y > 1 && input.dy > 0 && c.rate.y < -0.1 && g.pull === null)
+    if (!g.assist && c.arm.y > 1 && input.dy > 0 && c.rate.y < -0.1 && g.pull === null)
       g.pull = (g.tick - g.release) * dt
   }
   const bounds = boundary(p, s.p)

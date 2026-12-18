@@ -11,6 +11,7 @@ try {
     throw e
   })
   await page.goto('http://127.0.0.1:5188')
+  await page.locator('#mode').selectOption('manual')
   await page.clock.runFor(64)
   await page.mouse.click(640, 450)
   await page.waitForFunction(() => document.pointerLockElement != null, null, {

@@ -15,13 +15,16 @@ Open [the practice court](http://127.0.0.1:5188). The first command is only need
 
 ## First contact
 
-1. Leave **High lift** selected. Click the court. Stay at base for this drill. The machine has a fixed launch direction.
-2. Slide the white dot straight up into the small lime circle at the top of the guide. This takes about 200 mouse units at default sensitivity. The arm goes up and the racket folds behind the shoulder.
-3. Hold that posture. Press **Enter**. The progress bar is a metronome for this particular feed. Anticipate the white notch and begin sweeping down as the bar reaches it. Cross the center in one quick motion, about 235 units in 80 ms. No click or drag.
-4. **R** restores the starting pose, position and mouse origin. Use this between attempts to isolate timing. **Enter** alone feeds again from wherever you stand. Your contact counter persists through resets.
-5. For more time, press **T** once before feeding and spread the sweep over about 160 ms. At quarter speed use about 320 ms. Time scaling affects your whole body and racket too.
+**Assisted swing** is the default. Start with **High lift** and stay at base.
 
-The guide shows your requested direction and the reference rhythm. It cannot move the racket or correct timing. Turn it off with **F**. Use short gestures to keep the face out in front. To generate more speed, lay the racket back and give it room to accelerate. Lateral mouse movement during the swing can brush across the cork. The face is automatic, so wrist-roll-only deception is unavailable.
+1. Click the court and press **Enter**. The player turns, raises the arm and draws the racket back. You can adjust the racket with small mouse movements.
+2. Start swiping **up** as the bar reaches the white notch. Angle the stroke up-left or up-right. Try a gentle diagonal for a short return, then a fast swipe along the same diagonal for depth.
+3. Hold **left mouse** before and through contact to close the face for a steeper shot. Hold **right mouse** for a higher return. Release both for neutral. Try changing only the timing. Meeting the shuttle farther in front tends to send it down.
+4. Press **Enter** to feed again from your current position, **R** to reset your stance, **T** for slow motion. Stretch your swipe over twice as much time at half speed. **F** opens sensitivity and timing guide settings.
+
+The meter estimates when to start the swipe. It can move as you change position. It gives a rhythm even when the shuttle is unreachable. You move with WASD. A late or stretched stroke can catch the rim or miss entirely.
+
+Press **B** or use the swing menu to switch modes and reset the drill. In **Manual swing**, prepare the high lift by moving the white dot up to the lime ring (about 200 mouse units). Press Enter and sweep down through center at the notch (roughly 235 units in 80 ms). Manual mode uses the original free racket mapping and automatic face orientation.
 
 ## Reading depth
 
@@ -31,8 +34,8 @@ The inset looks from the side, with the net on the right. “Ahead” means the 
 
 ## Other drills
 
-- **Flat drive**. Prepare wide to your right and slightly below shoulder height. Pull in and a little upward. Try a flatter path and watch the net.
-- **Backhand**. Prepare across the body to your left. Brush right and up. The grip changes continuously across your torso.
+- **Flat drive**. Watch the short countdown and use a compact forward swipe. Experiment with speed and face angle.
+- **Backhand**. The shuttle approaches on the left. Try an up-right gesture. The grip changes continuously across your torso.
 - **Net feed**. Move forward before or during the feed. Extend with a lunge and work from below the cork. A hard swing may send it long.
 - **Rear corner**. Get behind the flight yourself. Use the shuttle shadow, step back and right, and compare a standing overhead with a jumping one.
 - **Defense**. This fast feed lands to your left. Prepare early. Try a quiet block first.
@@ -42,7 +45,9 @@ The inset looks from the side, with the net on the right. “Ahead” means the 
 
 | Input | Action |
 | --- | --- |
-| Mouse | Position, prepare, strike and follow through. No shot buttons |
+| Mouse | Position the racket and swipe up to swing in assisted mode |
+| Left / right mouse | Hold to close / open the face in assisted mode |
+| B | Change swing mode and reset the drill |
 | W A S D | Move relative to the court, including diagonals |
 | Shift | Split step. Aim the next push near landing, about 180 ms later |
 | Space | Jump. Direction at takeoff contributes horizontal velocity |

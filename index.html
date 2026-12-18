@@ -21,6 +21,14 @@
       </div>
       <div class="tag">Practice</div>
       <div class="spacer"></div>
+      <select
+        id="mode"
+        aria-label="Swing control"
+        title="Changing swing control resets the drill (B)"
+      >
+        <option value="assisted">Assisted swing</option>
+        <option value="manual">Manual swing</option>
+      </select>
       <div class="group">
         <select id="preset" aria-label="Feed preset"></select
         ><button id="tune" title="Feed settings (F)" aria-label="Feed settings">
@@ -46,24 +54,30 @@
         <div id="feedRanges"></div>
         <label class="check">Repeat automatically<input id="auto" type="checkbox" /></label>
         <label class="check">Shuffle presets<input id="shuffle" type="checkbox" /></label>
-        <label class="check"
-          >High lift timing guide<input id="guide" type="checkbox" checked
-        /></label>
+        <label class="check">Swing timing guide<input id="guide" type="checkbox" checked /></label>
         <h3>Racket control</h3>
         <div id="mouseRange"></div>
         <button id="restore">Restore defaults</button>
       </article>
       <article id="controls" hidden>
         <p>
-          Click the court to capture your mouse. Move it away from center to prepare, then sweep
-          back through center to strike. No buttons needed.
+          Click the court, then press Enter for a High lift. Stay at base for this feed. With
+          Assisted swing, the arm prepares automatically. Swipe up as the bar reaches the white
+          notch. Angle the swipe left or right to steer. Try a gentle stroke for a drop and a fast
+          one for depth.
         </p>
         <p>
           Blue marks the center of your strings and lime marks the cork. Compare the rings on the
           floor for depth. In the side view the net is to the right. After a miss the inset holds
           the closest pass. Press G to hide or show these guides.
         </p>
-        <h3>First overhead</h3>
+        <h3>Racket face</h3>
+        <p>
+          Hold the left mouse button through contact to close the face for a steeper shot. Hold
+          right to open it for more height. Release both for neutral. Meet the shuttle out in front
+          for a steeper angle. You still need to move into reach with WASD.
+        </p>
+        <h3>Manual swing</h3>
         <p>
           Start at base with High lift. Move the white dot straight up to the lime ring (about 200
           px) to bring the racket back. Press Enter. As the guide reaches the notch, sweep down

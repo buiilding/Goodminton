@@ -18,12 +18,15 @@ export function launch(p, u) {
 }
 // Midpoint integration of dv/dt = g - |v|v / L. Attitude is a reduced,
 // underdamped weathervane model, integrated separately from the point mass.
-export function flight(s, h, L = 4.6) {
+export function translate(s, h, L) {
   const m = s.u.clone().multiplyScalar(1 - (h * 0.5 * s.u.length()) / L)
   m.y -= gravity * h * 0.5
   s.p.addScaledVector(m, h)
   s.u.addScaledVector(m, (-h * m.length()) / L)
   s.u.y -= gravity * h
+}
+export function flight(s, h, L = 4.6) {
+  translate(s, h, L)
   const speed = s.u.length()
   if (speed > 0.001) {
     const f = Math.min(330, 5.6 * speed + 4)

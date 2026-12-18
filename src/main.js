@@ -13,13 +13,16 @@ const court = el('court'),
   view = makeView(court),
   depthView = makeDepthView(el('profile')),
   clock = new FixedClock()
-let live = create(),
+const mode = el('mode')
+const newDrill = () => create({ assisted: mode.value === 'assisted' })
+let live = newDrill(),
   tape = new Tape(),
   replay = null,
   paused = false,
   rate = 1
 let dx = 0,
   dy = 0,
+  buttons = 0,
   action,
   queue,
   keys = new Set(),
@@ -54,6 +57,7 @@ const sound = (...args) => {
 }
 function clearInput() {
   keys.clear()
+  buttons = 0
   dx = dy = 0
   action = undefined
 }
@@ -79,7 +83,7 @@ function panel(which = '') {
 }
 function reset() {
   replay = null
-  live = create()
+  live = newDrill()
   live.params = { ...model }
   tape = new Tape()
   queue = undefined
@@ -118,7 +122,7 @@ function startReplay() {
     history = []
   }
 }
-function tick() {
+function tick(remaining = 1) {
   const g = state()
   if (replay) {
     if (!replay.next()) {
@@ -140,10 +144,15 @@ function tick() {
       input.action = action
       action = undefined
     }
+    if (g.assist && buttons) input.face = Number(!!(buttons & 2)) - Number(!!(buttons & 1))
     if (dx || dy) {
-      input.dx = dx
-      input.dy = dy
-      dx = dy = 0
+      // Spread a frame's accumulated motion over its simulation ticks. This
+      // keeps the speed estimate stable across different display rates.
+      const count = g.assist ? remaining : 1
+      input.dx = dx / count
+      input.dy = dy / count
+      dx -= input.dx
+      dy -= input.dy
     }
     if (Object.keys(params).length) {
       input.params = params
@@ -209,6 +218,10 @@ function command(code) {
   }
   if (activePanel) return
   switch (code) {
+    case 'KeyB':
+      mode.value = live.assist ? 'manual' : 'assisted'
+      reset()
+      break
     case 'KeyP':
       paused = !paused
       clearInput()
@@ -266,7 +279,21 @@ document.addEventListener('pointerlockchange', () => {
   clearInput()
   if (!locked() && running && !activePanel && !replay) paused = true
 })
+mode.onchange = () => {
+  mode.blur()
+  reset()
+}
+document.addEventListener('mousedown', (e) => {
+  if (locked() && !frozen() && !replay) buttons = e.buttons
+})
+document.addEventListener('mouseup', (e) => {
+  buttons &= e.buttons
+})
+document.addEventListener('contextmenu', (e) => {
+  if (locked()) e.preventDefault()
+})
 court.onclick = () => {
+  if (locked() && !paused) return
   if (activePanel) panel()
   else {
     grab()
@@ -390,6 +417,7 @@ for (const [name, key] of Object.entries({
   Lunge: 'E',
   Dive: 'Q',
   'Send shuttle': 'Enter',
+  'Switch swing mode and reset': 'B',
   'Reset stance': 'R',
   'Pause / step': 'P / .',
   'Slow motion': 'T',
@@ -419,7 +447,9 @@ function hud(g) {
   const { s, b, c, hits, result, tick } = g,
     h = hits.at(-1)
   const time = (tick - g.release) * dt
+  const a = g.assist
   const aid =
+    !a &&
     ui.guide &&
     !ui.shuffle &&
     g.params.L === defaults.L &&
@@ -482,6 +512,43 @@ function hud(g) {
     title = timing ? (g.pull < 1.35 ? 'Early swing' : 'Late swing') : 'Closest pass'
     tip = 'Shuttle relative to strings · ' + gapText(g.closest.delta)
   }
+  if (a) {
+    const far = a.point && Math.hypot(a.point.x - b.p.x, a.point.z - b.p.z) > 1.38
+    const face = a.face < -0.2 ? 'Closed' : a.face > 0.2 ? 'Open' : 'Neutral'
+    if (!s || (!h && !result)) {
+      stage =
+        (a.phase === 'prepare' ? 'Preparing' : a.phase === 'ready' ? 'Ready' : 'Swing') +
+        ' · ' +
+        face
+      if (s)
+        title = a.stroke
+          ? 'Swinging'
+          : ui.guide && far
+            ? 'Move into reach'
+            : ui.guide
+              ? 'Swipe up at the notch'
+              : 'Swipe up to swing'
+      tip = locked()
+        ? 'Angle left or right · Hold left to close the face, right to open'
+        : 'WASD to move · Swipe up to swing · H for controls'
+    }
+    if (result === 'Miss') {
+      const offset = g.pull - a.cue
+      title =
+        g.pull === null
+          ? 'Swipe up to swing'
+          : Math.abs(offset) > 0.095
+            ? offset < 0
+              ? 'Early swing'
+              : 'Late swing'
+            : 'Closest pass'
+      if (g.pull === null)
+        tip = ui.guide
+          ? 'Try a slow diagonal swipe as the bar reaches the notch'
+          : 'Start your swipe just before contact'
+      if (far) title = 'Move closer with WASD'
+    }
+  }
   if (replay && !paused) {
     title = h ? h.kind : 'Replay'
     tip = 'C changes camera · P pauses · V returns to practice'
@@ -500,8 +567,9 @@ function hud(g) {
   const exit = replay ? h?.exit : lastExit
   set('score', contacts + ' / ' + total)
   set('exit', exit ? Math.round(exit * 3.6) + '' : '–')
-  el('meter').hidden = !aid || !s || !!h || !!result || time > 1.62
-  if (!el('meter').hidden) el('meterfill').style.width = clamp((time / 1.35) * 0.85) * 100 + '%'
+  const cue = a ? Math.max(dt, a.cue) : 1.35
+  el('meter').hidden = !(a ? ui.guide : aid) || !s || !!h || !!result || time > cue + 0.27
+  if (!el('meter').hidden) el('meterfill').style.width = clamp((time / cue) * 0.85) * 100 + '%'
   const status = [
     replay ? 'Replay' : '',
     frozen() ? 'Paused' : '',
@@ -521,6 +589,7 @@ function hud(g) {
       'readout',
       [
         '480 Hz   ' + Math.round(fps) + ' fps   #' + tick,
+        ...(a ? ['Assist  ' + a.phase + '  ' + Math.round(a.stroke?.speed ?? 0) + ' px/s'] : []),
         'Target  ' + fmt(c.desired),
         'Head    ' + fmt(c.pose.center),
         'Face    ' + fmt(c.pose.n),
@@ -552,10 +621,13 @@ function frame(now) {
   const elapsed = Math.max(0, (now - last) * 0.001)
   last = now
   fps += (1 / Math.max(elapsed, 0.002) - fps) * 0.065
-  if (!frozen())
-    clock.advance(Math.min(0.1, elapsed) * rate, () => {
-      if (!frozen()) tick()
+  if (!frozen()) {
+    const duration = Math.min(0.1, elapsed) * rate
+    let remaining = Math.floor((clock.remainder + duration + 1e-10) / dt)
+    clock.advance(duration, () => {
+      if (!frozen()) tick(remaining--)
     })
+  }
   hud(state())
   view.draw(state(), ui, elapsed, history)
   const showDepth = ui.depth && !activePanel && ui.cam !== 1

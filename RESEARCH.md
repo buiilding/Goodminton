@@ -1,6 +1,20 @@
 # Rally Lab simulation notes
 
-The first target is one repeatable return. No player pose, racket acceleration, face angle or limb target reads a shuttle position. The only contact between the two simulations is the collision solver and its recoil. Feed presets are machine launch settings. The optional guide reads the clock since release, and its 1.35 s notch is calibrated for an overhead from the initial stance. It is never passed into the controller.
+Both control modes drive the same arm, racket and swept contact solver. Feed presets specify the machine launch. Neither mode sets an outgoing trajectory or a landing point.
+
+## Assisted control experiment
+
+In the default browser mode, the arm controller reads the incoming shuttle. It samples the drag and gravity model at 120 Hz, scores high contacts slightly in front of the racket shoulder, and updates the preferred point as the player moves. The guide shows when to start a stroke at this point. Hiding the guide leaves the controller unchanged. The legs receive only the player's commands. The torso can lean by up to 19 cm of extra horizontal displacement before the usual spine limit. The shoulder-to-hand reach is capped at 66.5 cm including recoil.
+
+Upward motion above five sensitivity-adjusted units over 50 ms starts the stroke. Drawing back clears the motion history. The controller makes one adjustment to the expected contact point based on the swipe time, bounded to 100 ms early or 105 ms late on the predicted flight. This is a preparation aid. The stroke starts immediately and never chases the shuttle afterward. Small positioning movements can offset the prepared point by up to 7.5 cm. The wrist unwinds 75% of that adjustment over the first 90 ms of the stroke.
+
+The controller requests a wrist arc with 112 ms to its middle and a variable terminal angular speed. It uses peak 50 ms gesture speed, the direction of the forward motion, contact depth and height, plus a filtered face bias from the mouse buttons. These are **tuned game controls**. A slow swipe has a minimum swing effort, a fast swipe saturates, and the button bias shifts the swing plane as well as the face. The grip position servo, racket torque and roll limits determine what is achieved. The assisted stroke automates much of the follow-through. Independent pronation and controlled reverse slices remain limited.
+
+In Chrome with the default high lift, seven mouse movements at 16 ms intervals starting around 1.31 s produced leftward landings about 1.6 m past the net at 3 units per axis per movement and 5.7 m at 19 units. The fast gesture with the left button launched around −7°, and with the right around +22°. These are regression examples from `scripts/assisted.js`. They do not establish how easy the controls feel on a human player's mouse. Sensor speed, event batching, slow motion and OS settings can change the result.
+
+## Manual control experiment
+
+The original manual arm controller does not read the shuttle. Its optional timing notch is fixed at 1.35 s for the initial high lift. The original mapping and measurements below describe manual control unless otherwise stated.
 
 ## Evidence and engineering choices
 

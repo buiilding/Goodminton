@@ -82,7 +82,7 @@ export function racket(grip, axis, normal) {
     q: Q(side, axis, n),
   }
 }
-export function swing(c, b, { dx = 0, dy = 0 }, params, init = false) {
+export function swing(c, b, { dx = 0, dy = 0 }, params, init = false, goal) {
   // At the stop a continued straight pull shouldn't drift laterally.
   const delta = v(dx, -dy).multiplyScalar(params.sensitivity / 205)
   if (delta.lengthSq()) {
@@ -98,20 +98,36 @@ export function swing(c, b, { dx = 0, dy = 0 }, params, init = false) {
   c.arm.addScaledVector(c.rate, dt).clampLength(0, 1.49)
   c.grip += (ramp(-0.09, -0.61, c.arm.x) - c.grip) * ease(24, dt)
 
-  const ideal = shaftGoal(c.arm)
+  const ideal = goal?.axis ?? shaftGoal(c.arm)
   const moment = params.inertia
   const angle = error(c.shaft, ideal)
   // Finite grip torque and braking distance. A fast reversal must first arrest
   // existing angular momentum. Proximal rotation leads the distal response.
   const accel = (authority * 13.4) / moment
-  const speed = Math.min(65, angle.length() * 82, Math.sqrt(angle.length() * 1.73 * accel))
+  const speed = Math.min(
+    goal?.limit ?? 65,
+    angle.length() * 82,
+    Math.sqrt(angle.length() * 1.73 * accel),
+  )
   const dw = sub(angle.setLength(speed), c.w).clampLength(0, accel * dt)
   c.w.add(dw).clampLength(0, 65)
   integrateAxis(c.shaft, c.w, dt)
   c.w.addScaledVector(c.shaft, -c.shaft.dot(c.w))
-  const hand = wrist(b, c.arm)
+  let hand = goal?.hand ?? wrist(b, c.arm)
+  if (goal) {
+    // Control the hand relative to the shoulder, including recovery back to ready.
+    const offset = sub(hand, b.shoulder).clampLength(0, 0.66)
+    const velocity = sub(offset, goal.offset)
+      .multiplyScalar(96)
+      .clampLength(0, (goal.limit ? 3.5 : 8) * authority)
+    goal.velocity.add(sub(velocity, goal.velocity).clampLength(0, 280 * authority * dt))
+    goal.offset.addScaledVector(goal.velocity, dt).clampLength(0, 0.66)
+    hand = add(b.shoulder, goal.offset)
+    hand.y = Math.max(0.082, hand.y)
+  }
   c.recoil.multiplyScalar(Math.exp(-dt * 42))
   hand.add(c.recoil)
+  if (goal) hand = add(b.shoulder, sub(hand, b.shoulder).clampLength(0, 0.665))
   // Keep the distal hoop above the floor by limiting wrist depression.
   const minY = clamp((0.104 - hand.y) / (spec.head + spec.length), -1, 1)
   if (c.shaft.y < minY) {
@@ -120,12 +136,12 @@ export function swing(c, b, { dx = 0, dy = 0 }, params, init = false) {
     c.shaft.y = minY
     c.w.multiplyScalar(0.8)
   }
-  const neutral = projectNormal(front, c.shaft)
+  const neutral = projectNormal(goal?.normal ?? front, c.shaft)
   const carried = projectNormal(c.normal, c.shaft)
   const transverse = c.arm.x * c.rate.y - c.arm.y * c.rate.x
   const roll =
     clamp(0.045 * transverse, -0.75, 0.75) + 0.18 * b.turn - 0.13 * c.arm.x + 0.1 * c.grip
-  neutral.applyAxisAngle(c.shaft, roll)
+  if (!goal?.normal) neutral.applyAxisAngle(c.shaft, roll)
   if (neutral.dot(carried) < 0) neutral.negate()
   const twistDelta = error(carried, neutral).dot(c.shaft)
   c.rollSpeed += clamp(twistDelta * 43 - c.rollSpeed, -860 * dt, 860 * dt)
@@ -136,7 +152,9 @@ export function swing(c, b, { dx = 0, dy = 0 }, params, init = false) {
     .addScaledVector(b.shoulder, 0.016)
     .addScaledVector(c.elbow, 0.024)
     .addScaledVector(hand, 0.01)
-  c.desired = add(wrist(b, c.target), shaftGoal(c.target), spec.head)
+  c.desired = goal?.hand
+    ? add(goal.hand, ideal, spec.head)
+    : add(wrist(b, c.target), shaftGoal(c.target), spec.head)
   c.pose = racket(hand, c.shaft, c.normal)
 }
 
