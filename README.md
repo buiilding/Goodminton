@@ -18,11 +18,11 @@ Open [the practice court](http://127.0.0.1:5188). The first command is only need
 **Assisted swing** is the default. Start with **High lift** and stay at base.
 
 1. Click the court and press **Enter**. The player turns, raises the arm and draws the racket back. You can adjust the racket with small mouse movements.
-2. Start swiping **up** as the bar reaches the white notch. Angle the stroke up-left or up-right. Try a gentle diagonal for a short return, then a fast swipe along the same diagonal for depth.
+2. Start swiping **up** in the lime band around the white notch. Angle the stroke up-left or up-right. Try a gentle diagonal for a short return, then a fast swipe along the same diagonal for depth.
 3. Hold **left mouse** before and through contact to close the face for a steeper shot. Hold **right mouse** for a higher return. Release both for neutral. Try changing only the timing. Meeting the shuttle farther in front tends to send it down.
 4. Press **Enter** to feed again from your current position, **R** to reset your stance, **T** for slow motion. Stretch your swipe over twice as much time at half speed. **F** opens sensitivity and timing guide settings.
 
-The meter estimates when to start the swipe. It can move as you change position. It gives a rhythm even when the shuttle is unreachable. You move with WASD. A late or stretched stroke can catch the rim or miss entirely.
+The meter estimates when to start the swipe. The cue comes earlier on high lifts to allow a longer wind-up. It can move as you change position. It gives a rhythm even when the shuttle is unreachable. You move with WASD. A late or stretched stroke can catch the rim or miss entirely. After a return, check the distance left or right of center and the depth past the net.
 
 Press **B** or use the swing menu to switch modes and reset the drill. In **Manual swing**, prepare the high lift by moving the white dot up to the lime ring (about 200 mouse units). Press Enter and sweep down through center at the notch (roughly 235 units in 80 ms). Manual mode uses the original free racket mapping and automatic face orientation.
 

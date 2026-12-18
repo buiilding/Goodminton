@@ -5,9 +5,9 @@ import { swing, spec } from './arm.js'
 
 // Times are in simulation seconds. The shaft and hand servos trail the request.
 const drive = 0.112,
-  lead = drive + 0.011,
+  swingLead = drive + 0.011,
   sample = 4 * dt
-const speedWindow = 24
+const historyTicks = Math.round(0.125 / dt)
 const neutral = v(0.19, 0.41)
 export function createAssist(b, c) {
   return {
@@ -46,30 +46,87 @@ function plan(a, b) {
     if (cost < best) {
       best = cost
       a.point = p
-      a.cue = a.start + i * sample - lead
+      a.contact = a.start + i * sample
+      // Low, fast passes call for a compact preparation.
+      a.lead = 0.16 + 0.074 * ramp(0.72, 1.3, a.contact)
+      a.cue = a.contact - a.lead
     }
   }
 }
-// One bounded adjustment to the prepared point when the swipe begins.
-// The arc starts immediately, even outside this interval.
-function commitPoint(a, time) {
-  const j = clamp(
-    (clamp(time, a.cue - 0.1, a.cue + 0.105) + lead - a.start) / sample,
-    0,
-    a.path.length - 1,
-  )
-  return a.path[Math.floor(j)].clone().lerp(a.path[Math.ceil(j)], j % 1)
+// Absorb some timing error in the duration of the wind-up. The final
+// wrist acceleration still has to happen in real time.
+function startStroke(a, time, aim, span) {
+  const timing = time - a.cue
+  // Keep more of a slightly late gesture available for reading. Very late
+  // strokes run out of preparation and have to start the wrist arc at once.
+  const slack = Math.min(0.012, span * 0.5) * ramp(0, 0.06, timing)
+  const catchUp = timing < 0 ? 0.67 * timing : Math.max(0.44 * timing, timing - 0.048)
+  const lead = clamp(a.lead - catchUp + slack, swingLead, a.lead + 0.126)
+  const meet = time + lead
+  return {
+    start: time,
+    lead,
+    aim,
+    span,
+    lastMotion: 0,
+    speed: 0,
+    point: a.point.clone(),
+    intercept: clamp(meet, a.contact - 0.09, a.contact + 0.116),
+  }
 }
 
-function gesture(a, input, gain) {
+// Guide the hand during preparation. Stop correcting before impact so
+// the racket still has to travel through the shuttle under its own momentum.
+function adjustReach(stroke, s, time, drag) {
+  const remaining = stroke.intercept - time
+  if (remaining < 0.038 || time - stroke.start > stroke.lead - 0.038) return
+  const f = { p: s.p.clone(), u: s.u.clone() }
+  const steps = Math.ceil(remaining / sample)
+  for (let i = 0; i < steps; i++) translate(f, remaining / steps, drag)
+  stroke.point.add(
+    sub(f.p, stroke.point)
+      .multiplyScalar(ease(65, dt))
+      .clampLength(0, 7 * dt),
+  )
+}
+
+function gesture(a, input, gain, incoming, time) {
   const motion = v(input.dx ?? 0, -(input.dy ?? 0)).multiplyScalar(gain)
-  // Drawing back on the mousepad must not cancel the next forward swipe.
-  if (motion.y < 0 && !a.stroke) a.samples = []
-  else a.samples.push(motion)
-  if (a.samples.length > speedWindow) a.samples.shift()
-  const sum = v()
-  for (const d of a.samples) sum.add(d)
-  return { motion, sum, speed: sum.length() / (speedWindow * dt) }
+  if (!incoming) return motion
+  if (!a.stroke) {
+    // Start at the bottom of the draw. Keep lateral motion that precedes
+    // the upward component, even when the two arrive in separate frames.
+    if (motion.y < 0) a.samples = []
+    else if (a.samples.length || motion.lengthSq()) a.samples.push(motion)
+    if (a.samples.length > historyTicks) a.samples.shift()
+    while (a.samples.length && !a.samples[0].lengthSq()) a.samples.shift()
+    const sum = v()
+    for (const d of a.samples) sum.add(d)
+    if (sum.y < 6 || sum.length() < 10) return motion
+    a.stroke = startStroke(a, time, sum, a.samples.length * dt)
+    a.samples = []
+  }
+  const stroke = a.stroke
+  const age = time - stroke.start
+  // Once the hand stops or draws back, ignore any recovery movement.
+  stroke.reverse = Math.max(0, (stroke.reverse ?? 0) - motion.y)
+  if (age - stroke.lastMotion > 0.04 || stroke.reverse > 3) stroke.finished = true
+  if (
+    age > 0 &&
+    !stroke.finished &&
+    age < Math.min(0.2, stroke.lead - 0.026) &&
+    motion.lengthSq()
+  ) {
+    stroke.aim.add(motion)
+    stroke.lastMotion = age
+  }
+  if (age < stroke.lead - 0.026) {
+    // Measure the chord of the stroke over its active time. The 85 ms
+    // minimum keeps short input bursts from producing extreme speeds.
+    const duration = Math.max(0.085, stroke.span + stroke.lastMotion)
+    stroke.speed = stroke.aim.length() / duration
+  }
+  return motion
 }
 
 // The wrist rolls through an arc. Gesture speed sets the requested angular
@@ -92,7 +149,7 @@ export function prepare(g, input) {
     a.trim.set(0, 0, 0)
   }
   a.face += ((input.face ?? 0) - a.face) * ease(40, dt)
-  if (a.stroke && time - a.stroke.start > 0.34) {
+  if (a.stroke && time - a.stroke.start > a.stroke.lead + 0.215) {
     a.stroke = null
     a.samples = []
   }
@@ -102,12 +159,8 @@ export function prepare(g, input) {
       plan(a, b)
     } else if (g.tick % 8 === 0 && time < a.cue - 0.12) plan(a, b)
   }
-  const { motion, sum, speed } = gesture(a, input, params.sensitivity)
+  const motion = gesture(a, input, params.sensitivity, incoming, time)
   const ready = incoming && time > a.cue - 0.68 && time < a.cue + 0.24
-  if (incoming && !a.stroke && sum.y > 5 && sum.y > 0.21 * Math.abs(sum.x)) {
-    g.pull = time
-    a.stroke = { start: time, point: commitPoint(a, time), speed, aim: sum.clone() }
-  }
   const stroke = a.stroke,
     goal = a.goal
   if (a.phase === 'ready' && (ready || stroke)) {
@@ -115,7 +168,7 @@ export function prepare(g, input) {
     // movements still change the free racket position before preparation.
     a.trim.copy(c.target).sub(neutral).multiplyScalar(0.075).clampLength(0, 0.065)
   }
-  goal.limit = stroke && time - stroke.start < 0.23 ? null : 10
+  goal.limit = stroke && time - stroke.start < stroke.lead + 0.095 ? null : 10
   if (!ready && !stroke) {
     if (a.phase !== 'ready') c.target.copy(neutral)
     a.phase = 'ready'
@@ -126,21 +179,24 @@ export function prepare(g, input) {
     return
   }
   const age = stroke ? time - stroke.start : 0
-  a.phase = stroke ? (age < lead ? 'swing' : 'follow') : 'prepare'
-  if (stroke && age < lead && incoming) {
-    stroke.speed = Math.max(stroke.speed, speed)
-    if (motion.y > 0 && age > 0) stroke.aim.add(motion)
+  a.phase = stroke ? (age < stroke.lead ? 'swing' : 'follow') : 'prepare'
+  if (stroke && incoming) {
+    if (age === 0) g.pull = stroke.start
+    adjustReach(stroke, s, time, params.L)
   } else if (!stroke) {
     a.trim.addScaledVector(motion, 0.00042).clampLength(0, 0.075)
   }
-  requestPose(a, b, c, age, input)
+  // The preparatory motion has variable length. Zero marks the start of
+  // the forward wrist arc, which has the same duration for every swipe.
+  const arcTime = stroke ? age - stroke.lead + swingLead : 0
+  requestPose(a, b, c, arcTime, input)
   swing(c, b, {}, params, false, goal)
 }
 
 function requestPose(a, b, c, age, input) {
   const { stroke, goal } = a
   // Let the wrist unwind most of the setup offset through the forward stroke.
-  const point = add(stroke?.point ?? a.point, a.trim, 1 - 0.75 * ramp(0, 0.09, age))
+  const point = add(stroke?.point ?? a.point, a.trim, 1 - 0.86 * ramp(0, 0.09, age))
   const rel = sub(point, b.p)
   const high = ramp(1.35, 2.1, rel.y - b.air)
   const wind = 1 - ramp(0, 0.15, age)
@@ -155,17 +211,23 @@ function requestPose(a, b, c, age, input) {
   // scoop and a gentle wrist action naturally keep the face more open.
   const face = (a.face < 0 ? 0.27 : 0.219) * a.face
   const contactDepth = clamp((rel.z + 0.18) * 0.6, -0.17, 0.19)
-  const touch = 0.14 * (1 - ramp(300, 800, stroke?.speed ?? 0))
+  const touch = (0.14 + 0.12 * yaw ** 2) * (1 - ramp(300, 800, stroke?.speed ?? 0))
   const scoop = 0.35 * ramp(2.05, 0.93, rel.y - b.air)
   const pitch = 0.18 + face + contactDepth + touch + scoop
-  const forward = v(0.317 * yaw - 0.049 * high, Math.tan(pitch), -1).normalize()
+  // A shorter swing needs more face rotation for the same lateral placement.
+  // Compensate for the right-handed overhead grip on straight swipes.
+  const soft = 1 - ramp(300, 1450, stroke?.speed ?? 0)
+  const steering = (0.319 + 0.146 * soft) * yaw - (0.061 + 0.024 * soft) * high
+  const forward = v(steering, Math.tan(pitch), -1).normalize()
   // The shaft and string normal turn together in the swing plane.
   // Project the reach so the two stay perpendicular throughout the arc.
   const radius = sub(point, b.shoulder)
   radius.addScaledVector(forward, -radius.dot(forward))
   if (radius.lengthSq() < 0.001) radius.set(1, 0, 0).addScaledVector(forward, -forward.x)
   radius.normalize()
-  const theta = stroke ? arc(age, stroke.speed) : -1.08
+  // Begin drawing the wrist back as soon as the swipe registers.
+  const coil = stroke && age < 0 ? Math.min(0.22, -age * 5, (age + stroke.lead - swingLead) * 5) : 0
+  const theta = stroke ? arc(Math.max(0, age), stroke.speed) - coil : -1.08
   const sin = Math.sin(theta),
     cos = Math.cos(theta)
   goal.axis = add(radius.clone().multiplyScalar(cos), forward, sin)

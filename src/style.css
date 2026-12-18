@@ -305,6 +305,18 @@ aside article > button {
   z-index: 2;
   pointer-events: none;
 }
+#meter::before {
+  content: '';
+  position: absolute;
+  left: 85%;
+  top: -4px;
+  height: 13px;
+  width: var(--band, 0%);
+  transform: translateX(-50%);
+  background: #d2fa6466;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px #d2fa64b0;
+}
 #meterfill {
   display: block;
   height: 100%;

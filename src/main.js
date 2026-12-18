@@ -526,11 +526,23 @@ function hud(g) {
           : ui.guide && far
             ? 'Move into reach'
             : ui.guide
-              ? 'Swipe up at the notch'
+              ? 'Swipe up in the band'
               : 'Swipe up to swing'
       tip = locked()
         ? 'Angle left or right · Hold left to close the face, right to open'
         : 'WASD to move · Swipe up to swing · H for controls'
+    }
+    if (h && (result === 'In' || result === 'Out')) {
+      const lateral =
+        Math.abs(s.p.x) < 0.05
+          ? 'Center'
+          : Math.abs(s.p.x).toFixed(1) + (s.p.x < 0 ? ' m left' : ' m right')
+      tip =
+        lateral +
+        ' · ' +
+        (-s.p.z).toFixed(1) +
+        ' m past net · ' +
+        (ui.auto ? 'Auto feed' : 'Enter to repeat')
     }
     if (result === 'Miss') {
       const offset = g.pull - a.cue
@@ -544,7 +556,7 @@ function hud(g) {
             : 'Closest pass'
       if (g.pull === null)
         tip = ui.guide
-          ? 'Try a slow diagonal swipe as the bar reaches the notch'
+          ? 'Try a slow diagonal swipe as the bar enters the band'
           : 'Start your swipe just before contact'
       if (far) title = 'Move closer with WASD'
     }
@@ -569,7 +581,12 @@ function hud(g) {
   set('exit', exit ? Math.round(exit * 3.6) + '' : '–')
   const cue = a ? Math.max(dt, a.cue) : 1.35
   el('meter').hidden = !(a ? ui.guide : aid) || !s || !!h || !!result || time > cue + 0.27
-  if (!el('meter').hidden) el('meterfill').style.width = clamp((time / cue) * 0.85) * 100 + '%'
+  if (!el('meter').hidden) {
+    el('meterfill').style.width = clamp((time / cue) * 0.85) * 100 + '%'
+    // A practice cue only. Actual contact depends on the stance and the feed.
+    const band = a ? Math.min(0.09, cue * 0.16) : 0
+    el('meter').style.setProperty('--band', (170 * band) / cue + '%')
+  }
   const status = [
     replay ? 'Replay' : '',
     frozen() ? 'Paused' : '',
