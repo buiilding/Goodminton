@@ -1,5 +1,4 @@
 import { serveSpot } from './rally.js'
-import { destination } from './courtPad.js'
 import * as T from 'three'
 import { v, sub, add, clamp, up, ease, front } from './math.js'
 import { netTop } from './flight.js'
@@ -320,9 +319,6 @@ export function makeView(canvas) {
   const racketPath = track(0xf975cb),
     shuttlePath = track(0xe2ff89)
   const aboveFrame = mesh(new T.ConeGeometry(0.084, 0.115, 3), accent)
-  const padTarget = mesh(new T.RingGeometry(0.14, 0.178, 40), basic(0xffbd56))
-  padTarget.rotation.x = -Math.PI / 2
-  const pin = ball(0.036, basic(0xffbd56))
   // A dark edge keeps the landing circle readable across court lines.
   const landingRing = ring(0.191, 0.036, 0xffffff)
   landingRing.material.opacity = 1
@@ -374,12 +370,6 @@ export function makeView(canvas) {
       mark.material.color.set(
         s.down && (g.rally ? g.result !== 'You win' : g.result !== 'In') ? 0xff9d70 : 0xdeff66,
       )
-    }
-    padTarget.visible = pin.visible = !!g.pad
-    if (g.pad) {
-      const p = destination(g.pad.mark ?? g.pad.cursor)
-      padTarget.position.set(p.x, 0.013, p.z)
-      pin.position.copy(padTarget.position)
     }
     const compare = ui.depth && !s?.down && !g.hits.length && (!g.rally || g.rally.turn === 'you')
     headMark.visible = stringSpot.visible = compare

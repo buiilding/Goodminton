@@ -28,9 +28,9 @@ These are casual singles points. The CPU serves every time. There is no service 
 Select **High lift** in **Court pad** and stay at base.
 
 1. Click the court and press **Enter**. Slide as the timing bar reaches the lime band. Try **down-left** for a short left return, then **Enter** to repeat. Try **up-right** for the far right corner.
-2. Watch the little half-court below your shoes. The amber dot and fading trail show your mouse movement. The near edge is the net, the far edge is the baseline. The ring on the big court shows the intended landing. The dot returns to center after each swing, including a miss. The ring stays at the last target until you aim again or start another feed.
+2. Watch the little half-court below your shoes. The amber dot and fading trail show your mouse movement. The near edge is the net, the far edge is the baseline. The dot returns to center after each swing, including a miss.
 3. For more precision, position the dot before the feed and tap **X** in the band. A quick slide requests a flatter flight than a held aim. You can also hold **left mouse** for a steeper return or **right mouse** for more height.
-4. Use **WASD** to get into reach. Position and timing still matter. Compare the ring with the actual landing and try the same placement from closer to the net. **F** adjusts sensitivity and **T** slows time.
+4. Use **WASD** to get into reach. Position and timing still matter. Watch where the shuttle lands and try the same placement from closer to the net. **F** adjusts sensitivity and **T** slows time.
 
 Use the lime band as a timing guide. Start a little early and the shuttle can clip the frame or sail over the racket. You get one stroke per feed. After an early miss, the guide shows how early you started and how close the cork came to the center of the strings. Press **V**, then **C** for a side replay.
 
