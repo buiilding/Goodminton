@@ -1,0 +1,576 @@
+import '@fontsource-variable/inter-tight'
+import './style.css'
+import { create, FixedClock, defaults } from './sim.js'
+import { feeds } from './feeds.js'
+import { dt, clamp } from './math.js'
+import { makeDepthView, gapText } from './depth.js'
+import { makeView } from './view.js'
+import { Tape } from './record.js'
+import { unlock, play } from './sound.js'
+
+const el = (id) => document.getElementById(id)
+const court = el('court'),
+  view = makeView(court),
+  depthView = makeDepthView(el('profile')),
+  clock = new FixedClock()
+let live = create(),
+  tape = new Tape(),
+  replay = null,
+  paused = false,
+  rate = 1
+let dx = 0,
+  dy = 0,
+  action,
+  queue,
+  keys = new Set(),
+  params = {},
+  history = []
+let contacts = 0,
+  total = 0,
+  lastExit,
+  activePanel = '',
+  muted = false,
+  fps = 60,
+  repeatAt = Infinity
+let running = false,
+  whoosh = 0
+const ui = {
+  cam: 0,
+  feed: [...feeds['High lift']],
+  auto: false,
+  interval: 3.5,
+  shuffle: false,
+  paths: false,
+  debug: false,
+  guide: true,
+  depth: true,
+}
+const model = { ...defaults }
+const locked = () => document.pointerLockElement === court
+const state = () => replay?.state ?? live
+const frozen = () => paused || !!activePanel
+const sound = (...args) => {
+  if (!muted) play(...args)
+}
+function clearInput() {
+  keys.clear()
+  dx = dy = 0
+  action = undefined
+}
+function grab() {
+  unlock()
+  if (!locked())
+    court.requestPointerLock()?.catch(() => {
+      paused = true
+      set('tip', 'Click the court again to capture the mouse.')
+    })
+}
+function panel(which = '') {
+  activePanel = which === activePanel ? '' : which
+  if (activePanel) {
+    if (locked() && running && !replay) paused = true
+    if (locked()) document.exitPointerLock()
+    clearInput()
+  }
+  for (const name of ['settings', 'controls', 'physics']) el(name).hidden = name !== activePanel
+  el('panel').hidden = !activePanel
+  el('panelTitle').textContent =
+    { settings: 'Feed settings', controls: 'Controls', physics: 'Analysis' }[activePanel] ?? ''
+}
+function reset() {
+  replay = null
+  live = create()
+  live.params = { ...model }
+  tape = new Tape()
+  queue = undefined
+  repeatAt = Infinity
+  running = false
+  history = []
+  whoosh = 0
+  clearInput()
+  paused = false
+  if (activePanel) panel()
+}
+function send() {
+  if (replay) stopReplay()
+  queue = ui.shuffle
+    ? Object.values(feeds)[Math.floor(Math.random() * Object.keys(feeds).length)]
+    : ui.feed.slice()
+  paused = false
+  running = true
+}
+function stopReplay() {
+  replay = null
+  history = []
+  clearInput()
+  paused = true
+}
+function startReplay() {
+  if (replay) {
+    stopReplay()
+    return
+  }
+  const start = Math.max(0, live.release != null ? live.release - 190 : live.tick - 1920)
+  replay = (tape.last ?? tape).replay(start)
+  if (replay) {
+    paused = false
+    clearInput()
+    history = []
+  }
+}
+function tick() {
+  const g = state()
+  if (replay) {
+    if (!replay.next()) {
+      paused = true
+      return
+    }
+  } else {
+    if (running && ui.auto && g.tick >= repeatAt && g.result) send()
+    const input = {}
+    if (queue) {
+      input.feed = queue
+      queue = undefined
+      total++
+      repeatAt = g.tick + Math.round(ui.interval / dt)
+      history = []
+      sound('feed')
+    }
+    if (action) {
+      input.action = action
+      action = undefined
+    }
+    if (dx || dy) {
+      input.dx = dx
+      input.dy = dy
+      dx = dy = 0
+    }
+    if (Object.keys(params).length) {
+      input.params = params
+      params = {}
+    }
+    const x = Number(keys.has('KeyD')) - Number(keys.has('KeyA')),
+      z = Number(keys.has('KeyS')) - Number(keys.has('KeyW'))
+    if (x) input.x = x
+    if (z) input.z = z
+    const [left, right] = g.b.feet
+    const leftDown = left.planted
+    const rightDown = right.planted
+    tape.record(g, input)
+    if (g.event && g.hits.at(-1)?.tick === g.tick) {
+      if (g.hits.length === 1) contacts++
+      lastExit = g.hits.at(-1).exit
+    }
+    if (g.event) sound(g.event, g.speed)
+    if (g.speed > 19 && g.tick > whoosh) {
+      sound('swing')
+      whoosh = g.tick + 123
+    }
+    // Trigger once on touchdown, even if both feet land together.
+    if ((!leftDown && left.planted) || (!rightDown && right.planted)) sound('step')
+  }
+  if (g.release === g.tick) history = []
+  if (g.tick % 3 === 0) {
+    history.push([g.c.pose.center.clone(), g.s?.p.clone()])
+    if (history.length > 600) history.shift()
+  }
+}
+const actions = {
+  ShiftLeft: 'split',
+  ShiftRight: 'split',
+  Space: 'jump',
+  KeyE: 'lunge',
+  KeyQ: 'dive',
+}
+function command(code) {
+  if (code === 'KeyH') {
+    panel('controls')
+    return
+  }
+  if (code === 'KeyF') {
+    panel('settings')
+    return
+  }
+  if (code === 'Backquote') {
+    if (activePanel !== 'physics') {
+      ui.debug = true
+      el('debug').checked = true
+    } else {
+      ui.debug = false
+      el('debug').checked = false
+    }
+    panel('physics')
+    return
+  }
+  if (code === 'KeyM') {
+    muted = !muted
+    el('sound').classList.toggle('muted', muted)
+    return
+  }
+  if (activePanel) return
+  switch (code) {
+    case 'KeyP':
+      paused = !paused
+      clearInput()
+      break
+    case 'KeyT':
+      rate = rate === 1 ? 0.5 : rate === 0.5 ? 0.25 : 1
+      break
+    case 'KeyG': {
+      ui.depth = !ui.depth
+      const toggle = document.querySelector('[data-key="KeyG"]')
+      toggle.classList.toggle('active', ui.depth)
+      toggle.setAttribute('aria-pressed', String(ui.depth))
+      break
+    }
+    case 'KeyC':
+      ui.cam = (ui.cam + 1) % 5
+      break
+    case 'KeyV':
+      startReplay()
+      break
+    case 'KeyR':
+      reset()
+      break
+    case 'Period':
+      paused = true
+      tick()
+      break
+    case 'Enter':
+      grab()
+      send()
+      break
+    default:
+      if (actions[code] && !paused && !replay) action = actions[code]
+  }
+}
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Escape') {
+    if (activePanel) panel()
+    return
+  }
+  if (e.metaKey || e.ctrlKey || e.altKey) return
+  if (e.target.tagName === 'INPUT' && activePanel) return
+  if (e.code === 'Space' || e.code === 'Enter') e.preventDefault()
+  if (!e.repeat) {
+    keys.add(e.code)
+    command(e.code)
+  }
+})
+window.addEventListener('keyup', (e) => keys.delete(e.code))
+window.addEventListener('blur', () => {
+  clearInput()
+  if (running || replay) paused = true
+})
+document.addEventListener('pointerlockchange', () => {
+  clearInput()
+  if (!locked() && running && !activePanel && !replay) paused = true
+})
+court.onclick = () => {
+  if (activePanel) panel()
+  else {
+    grab()
+    paused = false
+  }
+}
+document.addEventListener('mousemove', (e) => {
+  if (locked() && !frozen() && !replay) {
+    dx += e.movementX
+    dy += e.movementY
+  }
+})
+for (const button of document.querySelectorAll('nav button'))
+  button.onclick = () => {
+    button.blur()
+    command(button.dataset.key)
+  }
+el('sound').onclick = () => command('KeyM')
+el('tune').onclick = () => panel('settings')
+el('help').onclick = () => panel('controls')
+el('close').onclick = () => panel()
+el('export').onclick = () => {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(
+    new Blob([(tape.last ?? tape).save(live.release)], { type: 'application/json' }),
+  )
+  a.download = 'rally-inputs.json'
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000)
+}
+el('import').onclick = () => el('file').click()
+el('file').onchange = async (e) => {
+  const file = e.target.files[0]
+  if (!file) return
+  e.target.value = ''
+  try {
+    const source = Tape.load(await file.text())
+    replay = source.replay(source.start)
+    panel()
+    history = []
+    clearInput()
+    paused = false
+    el('notice').textContent = ''
+  } catch {
+    el('notice').textContent = 'Choose a Rally Lab recording from this build.'
+  }
+}
+const preset = el('preset')
+for (const name in feeds) preset.add(new Option(name, name))
+preset.onchange = () => {
+  ui.feed = [...feeds[preset.value]]
+  ranges()
+  preset.blur()
+}
+function slider(panel, title, unit, min, max, step, value, set) {
+  const label = document.createElement('label')
+  label.innerHTML = '<div class="range">' + title + '<output></output></div><input type="range">'
+  const input = label.lastChild,
+    out = label.querySelector('output')
+  Object.assign(input, { min, max, step, value })
+  out.value = value + unit
+  input.oninput = () => {
+    out.value = input.value + unit
+    set(+input.value)
+  }
+  el(panel).append(label)
+}
+function ranges() {
+  for (const id of ['feedRanges', 'mouseRange', 'modelRanges']) el(id).replaceChildren()
+  const specs = [
+    ['Release speed', ' m/s', 6, 55, 0.05],
+    ['Elevation', '°', -15, 70, 0.1],
+    ['Direction', '°', -25, 25, 0.01],
+    ['Release height', ' m', 0.5, 3, 0.05],
+  ]
+  specs.forEach((spec, i) => slider('feedRanges', ...spec, ui.feed[i], (x) => (ui.feed[i] = x)))
+  slider('feedRanges', 'Repeat interval', ' s', 1, 8, 0.1, ui.interval, (x) => (ui.interval = x))
+  const parameter = (k) => (x) => {
+    params[k] = model[k] = x
+  }
+  slider(
+    'mouseRange',
+    'Sensitivity',
+    '×',
+    0.3,
+    2.5,
+    0.05,
+    model.sensitivity,
+    parameter('sensitivity'),
+  )
+  slider(
+    'modelRanges',
+    'Swingweight',
+    ' kg·cm²',
+    85,
+    107,
+    0.1,
+    +(model.inertia * 1e4).toFixed(1),
+    (x) => parameter('inertia')(x / 1e4),
+  )
+  slider('modelRanges', 'Restitution', '', 0.45, 0.94, 0.01, model.cor, parameter('cor'))
+  slider('modelRanges', 'Drag length', ' m', 3.6, 5.6, 0.05, model.L, parameter('L'))
+}
+for (const id of ['debug', 'paths', 'auto', 'shuffle', 'guide'])
+  el(id).onchange = (e) => (ui[id] = e.target.checked)
+el('restore').onclick = () => {
+  preset.value = 'High lift'
+  ui.feed = [...feeds[preset.value]]
+  Object.assign(model, defaults)
+  params = { ...defaults }
+  ui.interval = 3.5
+  ui.auto = ui.shuffle = el('auto').checked = el('shuffle').checked = false
+  ui.guide = el('guide').checked = true
+  ranges()
+}
+ranges()
+for (const [name, key] of Object.entries({
+  Move: 'W A S D',
+  Jump: 'Space',
+  'Split step': 'Shift',
+  Lunge: 'E',
+  Dive: 'Q',
+  'Send shuttle': 'Enter',
+  'Reset stance': 'R',
+  'Pause / step': 'P / .',
+  'Slow motion': 'T',
+  Camera: 'C',
+  'Depth guides': 'G',
+  'Replay / return': 'V',
+  'Controls / feed settings': 'H / F',
+  Analysis: '`',
+  Sound: 'M',
+  'Release mouse': 'Esc',
+}))
+  el('keys').insertAdjacentHTML(
+    'beforeend',
+    '<div class="row">' + name + '<kbd>' + key + '</kbd></div>',
+  )
+
+const fmt = (p) =>
+  p
+    .toArray()
+    .map((x) => x.toFixed(2).padStart(5))
+    .join(' ')
+const set = (id, str) => {
+  const node = el(id)
+  if (node.textContent !== str) node.textContent = str
+}
+function hud(g) {
+  const { s, b, c, hits, result, tick } = g,
+    h = hits.at(-1)
+  const time = (tick - g.release) * dt
+  const aid =
+    ui.guide &&
+    !ui.shuffle &&
+    g.params.L === defaults.L &&
+    (g.result ? ui.feed : (g.delivery ?? ui.feed)).every((x, i) => x === feeds['High lift'][i])
+  let title = locked() ? 'Press Enter to feed' : 'Click court to play'
+  let tip = locked()
+    ? 'Move the mouse to swing · Esc releases the mouse'
+    : 'Move with WASD · Swing with the mouse · H for controls'
+  let stage = locked() ? 'Ready' : 'Free practice'
+  const prepared = Math.abs(c.target.x - 0.19) < 0.09 && c.target.y > 1.25
+  if (locked() && aid && !s)
+    tip = prepared
+      ? 'Hold here. Sweep down at the white notch.'
+      : 'Move the white dot up to the lime ring to prepare.'
+  el('wrist').hidden = !aid || !locked() || (!!h && !result) || !!replay || frozen()
+  el('cursor').setAttribute('cx', c.target.x * 31)
+  el('cursor').setAttribute('cy', -c.target.y * 31)
+  if (s) {
+    stage = result ?? (hits.length ? 'Contact' : 'In flight')
+    title = h
+      ? h.kind
+      : result
+        ? 'Press Enter to retry'
+        : aid
+          ? 'Sweep down at the notch'
+          : preset.value
+    tip = h
+      ? 'Launch ' +
+        h.angle.toFixed(1) +
+        '°  ·  ' +
+        h.time.toFixed(3) +
+        ' s  ·  ' +
+        (ui.auto ? 'Auto feed' : 'Enter to repeat')
+      : result
+        ? 'R resets your stance · T slows time'
+        : aid
+          ? 'Move up to prepare · Keep your feet planted'
+          : 'Move with WASD · Swing with the mouse'
+  }
+  if (
+    result === 'Miss' &&
+    aid &&
+    g.delivery.every((x, i) => x === feeds['High lift'][i]) &&
+    g.pull !== null &&
+    g.closest
+  ) {
+    const ms = Math.round(1000 * (g.pull - 1.35))
+    const hint =
+      Math.abs(ms) > 25
+        ? Math.abs(ms) + ' ms ' + (ms < 0 ? 'early' : 'late')
+        : 'Check racket position'
+    tip = hint + '  ·  ' + Math.round(g.closest.distance * 100) + ' cm from center  ·  R to reset'
+  }
+  if (ui.depth && result === 'Miss' && g.closest && !replay) {
+    const timing =
+      aid &&
+      g.delivery.every((v, i) => v === feeds['High lift'][i]) &&
+      g.pull != null &&
+      Math.abs(g.pull - 1.35) > 0.025
+    title = timing ? (g.pull < 1.35 ? 'Early swing' : 'Late swing') : 'Closest pass'
+    tip = 'Shuttle relative to strings · ' + gapText(g.closest.delta)
+  }
+  if (replay && !paused) {
+    title = h ? h.kind : 'Replay'
+    tip = 'C changes camera · P pauses · V returns to practice'
+  }
+  if (paused) {
+    title = replay?.done
+      ? 'Replay complete'
+      : locked()
+        ? 'Press P to resume'
+        : 'Click court to resume'
+    tip = replay?.done ? 'V returns to practice' : 'Advance one physics step with .'
+  }
+  set('stage', stage)
+  set('prompt', title)
+  set('tip', tip)
+  const exit = replay ? h?.exit : lastExit
+  set('score', contacts + ' / ' + total)
+  set('exit', exit ? Math.round(exit * 3.6) + '' : '–')
+  el('meter').hidden = !aid || !s || !!h || !!result || time > 1.62
+  if (!el('meter').hidden) el('meterfill').style.width = clamp((time / 1.35) * 0.85) * 100 + '%'
+  const status = [
+    replay ? 'Replay' : '',
+    frozen() ? 'Paused' : '',
+    rate < 1 ? rate + '×' : '',
+    ui.auto ? 'Auto feed' : '',
+  ]
+    .filter(Boolean)
+    .join('  ·  ')
+  el('status').hidden = !status
+  set('status', status)
+  set('pauseLabel', paused ? 'Resume' : 'Pause')
+  set('slowLabel', rate === 1 ? 'Slow motion' : rate + '× speed')
+  set('cameraLabel', ['Broadcast', 'Side', 'Overhead', 'Baseline', 'Follow'][ui.cam])
+  el('readout').hidden = !ui.debug
+  if (ui.debug)
+    set(
+      'readout',
+      [
+        '480 Hz   ' + Math.round(fps) + ' fps   #' + tick,
+        'Target  ' + fmt(c.desired),
+        'Head    ' + fmt(c.pose.center),
+        'Face    ' + fmt(c.pose.n),
+        'Racket  ' + g.speed.toFixed(2) + ' m/s',
+        'Shuttle ' + (s ? s.u.length().toFixed(2) : '–') + ' m/s',
+        'Player  ' + fmt(b.u),
+        'CoM     ' + fmt(b.com),
+        b.gait +
+          '  ' +
+          b.feet.map((f) => (f.planted ? '●' : '○')).join(' ') +
+          '  load ' +
+          b.load.toFixed(2),
+        'Grip    ' + (c.grip > 0.5 ? 'thumb' : 'forehand'),
+        ...(g.closest
+          ? ['Closest ' + fmt(g.closest.delta), '        ' + g.closest.time.toFixed(3) + ' s']
+          : []),
+        ...(h
+          ? [
+              h.kind + '  ' + h.time.toFixed(4) + ' s',
+              'Bed mm  ' + fmt(h.offset.clone().multiplyScalar(1000)),
+              'Launch  ' + h.angle.toFixed(2) + '°  ' + h.exit.toFixed(1) + ' m/s',
+            ]
+          : []),
+      ].join('\n'),
+    )
+}
+let last = performance.now()
+function frame(now) {
+  const elapsed = Math.max(0, (now - last) * 0.001)
+  last = now
+  fps += (1 / Math.max(elapsed, 0.002) - fps) * 0.065
+  if (!frozen())
+    clock.advance(Math.min(0.1, elapsed) * rate, () => {
+      if (!frozen()) tick()
+    })
+  hud(state())
+  view.draw(state(), ui, elapsed, history)
+  const showDepth = ui.depth && !activePanel && ui.cam !== 1
+  el('depth').hidden = !showDepth
+  depthView(state(), showDepth, history)
+  requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+if (import.meta.env.DEV)
+  window.lab = {
+    state,
+    ui,
+    send,
+    command,
+    advance: (n, input) => {
+      for (let i = 0; i < n; i++) tape.record(live, input?.(i) ?? {})
+    },
+  }

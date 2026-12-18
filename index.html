@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#10212c" />
+    <title>Rally Lab · Badminton practice</title>
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <canvas id="court" aria-label="Badminton practice court"></canvas>
+    <header>
+      <div class="brand">
+        <svg width="35" height="35" viewBox="0 0 36 36" fill="currentColor">
+          <path
+            d="M5 20 8 6 15 2 10 21ZM12 22 18 3 25 6 16 24ZM18 25 28 7 33 13 21 27Z"
+            transform="rotate(17 18 18)"
+          />
+          <path d="M5 21 15 29A6.5 6.5 0 0 1 5 21" /></svg
+        >Rally Lab
+      </div>
+      <div class="tag">Practice</div>
+      <div class="spacer"></div>
+      <div class="group">
+        <select id="preset" aria-label="Feed preset"></select
+        ><button id="tune" title="Feed settings (F)" aria-label="Feed settings">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 7h5m4 0h9M3 17h9m4 0h5" />
+            <circle cx="10" cy="7" r="2" />
+            <circle cx="14" cy="17" r="2" />
+          </svg>
+        </button>
+      </div>
+      <button id="sound" aria-label="Sound" title="Toggle sound (M)">
+        <svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3ZM16 8q4 4 0 8M19 5q7 7 0 14" /></svg>
+      </button>
+      <button id="help" title="Controls (H)" aria-label="Controls">?</button>
+    </header>
+    <section id="readout" hidden></section>
+    <aside id="panel" hidden>
+      <div class="panel-head">
+        <h2 id="panelTitle"></h2>
+        <button id="close" aria-label="Close">×</button>
+      </div>
+      <article id="settings" hidden>
+        <div id="feedRanges"></div>
+        <label class="check">Repeat automatically<input id="auto" type="checkbox" /></label>
+        <label class="check">Shuffle presets<input id="shuffle" type="checkbox" /></label>
+        <label class="check"
+          >High lift timing guide<input id="guide" type="checkbox" checked
+        /></label>
+        <h3>Racket control</h3>
+        <div id="mouseRange"></div>
+        <button id="restore">Restore defaults</button>
+      </article>
+      <article id="controls" hidden>
+        <p>
+          Click the court to capture your mouse. Move it away from center to prepare, then sweep
+          back through center to strike. No buttons needed.
+        </p>
+        <p>
+          Blue marks the center of your strings and lime marks the cork. Compare the rings on the
+          floor for depth. In the side view the net is to the right. After a miss the inset holds
+          the closest pass. Press G to hide or show these guides.
+        </p>
+        <h3>First overhead</h3>
+        <p>
+          Start at base with High lift. Move the white dot straight up to the lime ring (about 200
+          px) to bring the racket back. Press Enter. As the guide reaches the notch, sweep down
+          about 230 px. At half speed, make the stroke take twice as long.
+        </p>
+        <p>
+          For a low pickup, prepare down and flick up. For a drive, prepare wide and sweep inward.
+          Diagonal brush changes the face angle.
+        </p>
+        <div id="keys"></div>
+      </article>
+      <article id="physics" hidden>
+        <div id="modelRanges"></div>
+        <label class="check">Joints and contact geometry<input id="debug" type="checkbox" /></label>
+        <label class="check">Swing and flight paths<input id="paths" type="checkbox" /></label>
+        <p>
+          Pink is the target. Lime marks the actual head. Cyan shows the face normal and center of
+          mass.
+        </p>
+        <button id="export">Save input recording</button>
+        <button id="import">Play recording</button>
+        <input type="file" id="file" accept=".json" hidden />
+        <p id="notice"></p>
+      </article>
+    </aside>
+    <div id="depth" hidden>
+      <canvas id="profile" aria-label="Side view of the racket and shuttle"></canvas>
+      <div id="depthLegend"><span>Strings</span><span>Shuttle</span><span>Net →</span></div>
+    </div>
+    <div id="status" hidden></div>
+    <div id="wrist" hidden aria-label="Mouse position guide">
+      <svg viewBox="-52 -52 104 104" fill="none">
+        <circle r="49" fill="#08172180" stroke="#ffffff70" />
+        <path d="M-45 0H45M0 -45V45" stroke="#ffffff3b" />
+        <path
+          d="M6 -42V18m-5 -6 5 6 5-6"
+          stroke="#d2fa64"
+          stroke-width="1.5"
+          stroke-dasharray="3 2"
+        />
+        <circle cx="6" cy="-42" r="5" stroke="#d2fa64" stroke-width="2" />
+        <circle id="cursor" fill="#fff" r="3.6" />
+      </svg>
+    </div>
+    <div id="meter" hidden><span id="meterfill"></span><i></i></div>
+    <footer>
+      <div id="practice">
+        <div class="eyebrow" id="stage">Ready</div>
+        <div id="prompt"></div>
+        <div id="tip"></div>
+      </div>
+      <div id="stats">
+        <div><small>Contacts</small><strong id="score">0 / 0</strong></div>
+        <div><small>Exit speed</small><strong id="exit">–</strong><span>km/h</span></div>
+      </div>
+    </footer>
+    <nav>
+      <button data-key="KeyP"><kbd>P</kbd><span id="pauseLabel">Pause</span></button
+      ><button data-key="KeyT"><kbd>T</kbd><span id="slowLabel">Slow motion</span></button
+      ><button data-key="KeyV"><kbd>V</kbd>Replay</button
+      ><button data-key="KeyC"><kbd>C</kbd><span id="cameraLabel">Camera</span></button
+      ><button data-key="KeyG" class="active" aria-pressed="true"><kbd>G</kbd>Depth</button
+      ><button data-key="KeyR"><kbd>R</kbd>Reset</button>
+      <div class="spacer"></div>
+      <button data-key="Backquote"><kbd>`</kbd>Analysis</button>
+    </nav>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

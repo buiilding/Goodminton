@@ -1,0 +1,22 @@
+{
+  "name": "rally-lab",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5188",
+    "test": "node --test",
+    "build": "vite build",
+    "lab": "node scripts/measure.js",
+    "browser": "node scripts/audio.js && node scripts/depth.js && node scripts/browser.js && node scripts/record.js",
+    "video": "sh scripts/video.sh",
+    "calibrate": "node scripts/calibrate.js"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter-tight": "^5.3.1",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1",
+    "vite": "^7.3.8"
+  }
+}
