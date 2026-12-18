@@ -4,7 +4,7 @@ import { create, step } from '../src/sim.js'
 import { Tape } from '../src/record.js'
 import { feeds } from '../src/feeds.js'
 import { dt } from '../src/math.js'
-import { destination, trailTicks } from '../src/courtPad.js'
+import { cueBand, destination, slideBlocked, trailTicks } from '../src/courtPad.js'
 
 const fresh = () => create({ courtPad: true })
 function play(
@@ -28,7 +28,7 @@ function play(
   }
   return g
 }
-test('the virtual pad tracks a bounded path, fades and keeps the cursor across feeds', () => {
+test('the virtual pad tracks a bounded path, fades and preserves a fresh pre-aim when feeding', () => {
   const g = fresh()
   step(g, { dx: -160, dy: 125 })
   assert.deepEqual(g.pad.cursor.toArray(), [-1, -1, 0])
@@ -53,6 +53,7 @@ test('four diagonals reach the corresponding corners on high and net feeds', () 
         const g = play(x, y, { preset })
         assert.equal(g.result, 'In')
         assert.equal(g.hits[0].kind, 'Strings')
+        assert.deepEqual(g.pad.cursor.toArray(), [0, 0, 0])
         assert.ok(g.s.p.x * x > 2)
         assert.ok(y > 0 ? -g.s.p.z > 5.8 : -g.s.p.z < (preset === 'High lift' ? 1.4 : 0.9))
       }
@@ -76,6 +77,7 @@ test('positioning alone does not swing, and aiming cannot rescue an unreachable 
   const wide = play(1, 1, { preset: 'Rear corner' })
   assert.notEqual(wide.pull, null)
   assert.equal(wide.result, 'Miss')
+  assert.deepEqual(wide.pad.cursor.toArray(), [0, 0, 0])
   assert.equal(wide.b.p.x, 0)
 })
 test('post-contact aiming leaves flight unchanged, and a recorded pad swing reproduces', () => {
@@ -89,4 +91,106 @@ test('post-contact aiming leaves flight unchanged, and a recorded pad swing repr
   while (replay.next()) {}
   assert.deepEqual(replay.state.s.p, shot.s.p)
   assert.deepEqual(replay.state.pad, shot.pad)
+})
+
+test('recovery centers the pad once, without moving the shot or erasing a new aim', () => {
+  const g = fresh()
+  step(g, { dx: 150, dy: -115 })
+  step(g, { feed: true })
+  const cue = Math.round(g.assist.cue / dt)
+  for (let i = 1; i <= cue; i++) step(g, { hit: i === cue })
+  for (let i = 0; i < 250 && !g.hits.length; i++) step(g)
+  assert.equal(g.hits.length, 1)
+  assert.deepEqual(g.pad.cursor.toArray(), [1, 1, 0])
+  for (let i = 0; i < 250 && g.assist.stroke; i++) step(g)
+  assert.deepEqual(g.pad.cursor.toArray(), [0, 0, 0])
+  assert.equal(g.pad.draw.length(), 0)
+  assert.equal(g.pad.trail.length, 0)
+  assert.deepEqual(g.pad.mark.toArray(), [1, 1, 0])
+  step(g, { dx: -75 })
+  assert.deepEqual(g.pad.trail[0].p.toArray(), [0, 0, 0])
+  assert.equal(g.pad.mark, null)
+  for (let i = 0; i < 1400 && !g.result; i++) step(g)
+  step(g, { feed: true })
+  assert.deepEqual(g.pad.cursor.toArray(), [-0.5, 0, 0])
+})
+test('repeating a feed mid-stroke also starts at center', () => {
+  const g = fresh()
+  step(g, { feed: true })
+  for (let i = 0; i < Math.round(g.assist.cue / dt); i++) step(g)
+  step(g, { hit: true, dx: 150, dy: -115 })
+  assert.ok(g.assist.stroke)
+  step(g, { feed: true })
+  assert.deepEqual(g.pad.cursor.toArray(), [0, 0, 0])
+  assert.equal(g.pad.mark, null)
+  assert.equal(g.pad.draw.length(), 0)
+  assert.equal(g.pad.trail.length, 0)
+})
+
+test('jiggling into the band never moves the dot or starts a stroke', () => {
+  for (const amount of [0.5, 1, 2, 3, 5]) {
+    const g = fresh()
+    step(g, { dx: 75, dy: -57.5 })
+    step(g, { feed: true })
+    for (let i = 0; i < 1600 && !g.result; i++) {
+      const dx = ((Math.floor(i / 8) % 8 < 4 ? 1 : -1) * amount) / 8
+      step(g, { dx })
+    }
+    assert.equal(g.result, 'Miss')
+    assert.equal(g.pull, null)
+    assert.deepEqual(g.pad.cursor.toArray(), [0.5, 0.5, 0])
+    assert.equal(g.pad.trail.length, 0)
+  }
+})
+
+// The contact estimate changes as the player prepares.
+function advanceBeforeBand(g, ticks) {
+  for (let i = 1; i < 800; i++) {
+    const opening = Math.ceil((g.assist.cue - cueBand(g.assist.cue)) / dt)
+    if (i === opening - ticks) return
+    step(g)
+  }
+  assert.fail('timing band did not open')
+}
+test('an early slide must stop before a new slide can start', () => {
+  const g = fresh()
+  step(g, { feed: true })
+  advanceBeforeBand(g, 10)
+  for (let i = 0; i < 15; i++) step(g, { dx: 5 })
+  assert.ok(slideBlocked(g.pad))
+  assert.equal(g.pad.cursor.length(), 0)
+  assert.equal(g.pad.trail.length, 0)
+  assert.equal(g.pull, null)
+  for (let i = 0; i < 48; i++) step(g)
+  assert.ok(!slideBlocked(g.pad))
+  for (let i = 0; i < 48; i++) step(g, { dx: -150 / 48, dy: 115 / 48 })
+  assert.ok(g.assist.stroke)
+  for (let i = 0; i < 1600 && !g.result; i++) step(g)
+  assert.equal(g.result, 'In')
+  assert.ok(g.s.p.x < -2 && -g.s.p.z < 1.5)
+})
+
+test('minor trackpad drift is ignored and reversals cannot build up swing distance', () => {
+  const g = fresh()
+  step(g, { feed: true })
+  advanceBeforeBand(g, 1)
+  step(g, { dx: 1, dy: 1 })
+  assert.equal(g.pad.cursor.length(), 0)
+  for (let i = 0; i < 16; i++) step(g, { dx: i % 2 ? -3 : 3 })
+  assert.equal(g.assist.stroke, null)
+  assert.ok(!slideBlocked(g.pad))
+  step(g, { dy: -15 })
+  assert.ok(g.assist.stroke)
+})
+
+test('a recording made before early-slide detection can still play a clean swipe', () => {
+  const tape = new Tape()
+  const shot = play(-1, 1, { tape })
+  const recording = JSON.parse(tape.save(shot.release))
+  const { cursor, trail, last, mark } = recording.state.pad
+  recording.state.pad = { cursor, trail, last, mark, travel: 0 }
+  const loaded = Tape.load(JSON.stringify(recording))
+  const replay = loaded.replay(loaded.start)
+  while (replay.next()) {}
+  assert.deepEqual(replay.state.s.p, shot.s.p)
 })

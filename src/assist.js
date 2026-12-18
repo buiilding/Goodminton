@@ -1,4 +1,4 @@
-import { movePad, updateAim, padPose } from './courtPad.js'
+import { centerPad, movePad, updateAim, padPose } from './courtPad.js'
 import { v, sub, add, clamp, ramp, dt, ease } from './math.js'
 import { translate } from './flight.js'
 import { netWeight, netPose } from './net.js'
@@ -152,16 +152,14 @@ export function prepare(g, input) {
   const { assist: a, b, c, s, params } = g
   const time = (g.tick - (g.release ?? 0)) * dt
   const incoming = s && !s.down && !g.hits.length
-  if (input.feed) {
-    a.stroke = null
-    a.samples = []
-    a.trim.set(0, 0, 0)
-  }
+  if (input.feed) a.trim.set(0, 0, 0)
   a.face += ((input.face ?? 0) - a.face) * ease(40, dt)
   // On a soft pickup, keep the racket compact until the shuttle has
   // separated. Returning to the extended ready pose too soon can hit it twice.
   const hold = a.stroke && g.hits.length ? 0.22 * netWeight(a.stroke.point) : 0
-  if (a.stroke && time - a.stroke.start > a.stroke.lead + 0.215 + hold) {
+  if (input.feed || (a.stroke && time - a.stroke.start > a.stroke.lead + 0.215 + hold)) {
+    // Also cover a new feed interrupting recovery. A fresh pre-aim survives.
+    if (g.pad && a.stroke) centerPad(g.pad)
     a.stroke = null
     a.samples = []
   }

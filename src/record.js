@@ -1,4 +1,5 @@
 import { step } from './sim.js'
+import { createPad } from './courtPad.js'
 import { dt, v } from './math.js'
 import { Quaternion } from 'three'
 
@@ -56,6 +57,8 @@ export class Tape {
       data.inputs.length > 6000
     )
       throw Error('Invalid input tape')
+    // Older Court pad recordings predate the early-slide and displacement fields.
+    if (data.state.pad) data.state.pad = { ...createPad(), ...data.state.pad }
     const tape = new Tape()
     tape.start = data.start
     tape.chunks = [data]

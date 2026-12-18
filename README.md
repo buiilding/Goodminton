@@ -17,12 +17,14 @@ Open [the practice court](http://127.0.0.1:5188). The first command is only need
 
 **Court pad** opens by default on this branch. Start with **High lift** and stay at base.
 
-1. Click the court and press **Enter**. Slide as the timing bar reaches the lime band. Try **down-left** for a short left return, then **Z** to recenter and **Enter** to repeat. Try **up-right** for the far right corner.
-2. Watch the little half-court below your shoes. The amber dot and fading trail show your mouse movement. The near edge is the net, the far edge is the baseline. The ring on the big court shows the intended landing. The dot stays where you leave it between feeds.
+1. Click the court and press **Enter**. Slide as the timing bar reaches the lime band. Try **down-left** for a short left return, then **Enter** to repeat. Try **up-right** for the far right corner.
+2. Watch the little half-court below your shoes. The amber dot and fading trail show your mouse movement. The near edge is the net, the far edge is the baseline. The ring on the big court shows the intended landing. The dot returns to center after each swing, including a miss. The ring stays at the last target until you aim again or start another feed.
 3. For more precision, position the dot before the feed and tap **X** in the band. A quick slide requests a flatter flight than a held aim. You can also hold **left mouse** for a steeper return or **right mouse** for more height.
 4. Use **WASD** to get into reach. Position and timing still matter. Compare the ring with the actual landing and try the same placement from closer to the net. **F** adjusts sensitivity and **T** slows time.
 
-The browser supplies relative mouse movement. A slide from center to the upper right takes about 150 units right and 115 up at default sensitivity. The cursor stops at the edges. If you're already in a corner, **X** repeats that aim.
+Once the shuttle is in flight, wait for the lime band to start your slide. An early slide leaves the dot in place and shows **Too early**. Stop moving the mouse for 100 ms, then slide again. Moving continuously into the band keeps the pad blocked. You can still set a target before feeding and tap **X** in the band.
+
+The browser supplies relative mouse movement. A slide from center to the upper right takes about 150 units right and 115 up at default sensitivity. The cursor stops at the edges. Press **Z** to clear an aim before swinging.
 
 ## Assisted and manual swings
 

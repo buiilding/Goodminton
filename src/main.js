@@ -4,6 +4,7 @@ import { create, FixedClock, defaults } from './sim.js'
 import { feeds } from './feeds.js'
 import { dt, clamp } from './math.js'
 import { makeDepthView, gapText } from './depth.js'
+import { cueBand, slideBlocked } from './courtPad.js'
 import { drawPad } from './padView.js'
 import { makeView } from './view.js'
 import { Tape } from './record.js'
@@ -569,6 +570,10 @@ function hud(g) {
         tip = g.pad ? padHint : 'Soft swipe for touch · Angle to cross · Fast swipe to flick'
       }
     }
+    if (g.pad && s && !h && !result && slideBlocked(g.pad)) {
+      title = 'Too early'
+      tip = 'Pause the mouse, then slide again'
+    }
     if (h && (result === 'In' || result === 'Out')) {
       const lateral =
         Math.abs(s.p.x) < 0.05
@@ -623,7 +628,7 @@ function hud(g) {
   if (!el('meter').hidden) {
     el('meterfill').style.width = clamp((time / cue) * 0.85) * 100 + '%'
     // A practice cue only. Actual contact depends on the stance and the feed.
-    const band = a ? Math.min(0.09, cue * 0.16) : 0
+    const band = a ? cueBand(cue) : 0
     el('meter').style.setProperty('--band', (170 * band) / cue + '%')
   }
   const status = [

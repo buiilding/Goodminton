@@ -3,11 +3,30 @@ import { gravity, netTop, cork } from './flight.js'
 import { spec } from './arm.js'
 
 // Normalized pad coordinates, +Y away from the player. Pointer lock supplies
-// relative motion, so the cursor stays put across feeds and footwork.
+// relative motion. Each completed swing gives the next one a fresh origin.
 export const trailTicks = Math.round(0.75 / dt)
 export const gapTicks = Math.round(0.1 / dt)
+// Use the same opening as the visible timing band, even with guides off.
+export const cueBand = (cue) => Math.min(0.09, cue * 0.16)
+const settleTicks = Math.round(0.1 / dt)
+export const slideBlocked = (pad) => pad.early > 2
+
 export function createPad() {
-  return { cursor: v(), trail: [], travel: 0, last: -gapTicks, mark: null }
+  return {
+    cursor: v(),
+    trail: [],
+    draw: v(),
+    last: -gapTicks,
+    mark: null,
+    early: 0,
+    lastEarly: -settleTicks,
+  }
+}
+export function centerPad(pad) {
+  pad.cursor.set(0, 0, 0)
+  pad.draw.set(0, 0, 0)
+  pad.trail.length = 0
+  pad.last = -gapTicks
 }
 export function destination(pos) {
   return v(pos.x * 2.4, 0, -(3.55 + 2.85 * pos.y))
@@ -28,20 +47,27 @@ export function movePad(g, input, time, incoming) {
   const { pad, assist: a, tick } = g
   if (input.feed || input.centerPad || ((g.hits.length || !a.stroke) && (input.dx || input.dy)))
     pad.mark = null
-  if (input.centerPad) {
-    pad.cursor.set(0, 0, 0)
-    pad.trail = []
-  }
-  if (input.feed || input.centerPad || tick - pad.last > 20) pad.travel = 0
+  if (input.centerPad) centerPad(pad)
+  if (input.feed || tick - pad.last > 20) pad.draw.set(0, 0, 0)
   const motion = v(input.dx ?? 0, -(input.dy ?? 0)).multiplyScalar(g.params.sensitivity)
   const length = motion.length()
-  if (length) trace(pad, tick, motion)
   while (pad.trail.length && tick - pad.trail[0].tick > trailTicks) pad.trail.shift()
+
+  // Reject the entire premature gesture, including its tail inside the band.
+  // Allow two units of incidental movement before requiring a quiet interval.
+  if (input.feed || tick - pad.lastEarly >= settleTicks) pad.early = 0
+  if (incoming && !a.stroke && (time < a.cue - cueBand(a.cue) || slideBlocked(pad))) {
+    if (length) {
+      pad.early += length
+      pad.lastEarly = tick
+    }
+    return false
+  }
+  if (length) trace(pad, tick, motion)
   if (!incoming || a.stroke) return false
-  // Outside the cue window, players can place the cursor without swinging.
-  const armed = time >= a.cue - 0.16 && time <= a.cue + 0.24
-  pad.travel = armed ? pad.travel + length : 0
-  return input.hit || (armed && length > 0 && pad.travel >= 9)
+  // Opposing movements cancel instead of accumulating toward a swing.
+  if (time <= a.cue + 0.24) pad.draw.add(motion)
+  return input.hit || (length > 0 && pad.draw.length() >= 9)
 }
 
 export function updateAim(g, time, input) {
@@ -51,7 +77,7 @@ export function updateAim(g, time, input) {
   const age = time - stroke.start
   if (age > stroke.lead - 0.064) return
   const delta = Math.hypot(input.dx ?? 0, input.dy ?? 0) * g.params.sensitivity
-  if (age === 0) stroke.travel = pad.travel
+  if (age === 0) stroke.travel = pad.draw.length()
   else stroke.travel += delta
   if (age === 0 || delta || input.centerPad) {
     stroke.speed = stroke.travel / Math.max(0.085, age)
