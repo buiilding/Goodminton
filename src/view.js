@@ -1,4 +1,3 @@
-import { stretchScale } from './position.js'
 import { serveSpot } from './rally.js'
 import { destination } from './courtPad.js'
 import * as T from 'three'
@@ -324,28 +323,9 @@ export function makeView(canvas) {
   const padTarget = mesh(new T.RingGeometry(0.14, 0.178, 40), basic(0xffbd56))
   padTarget.rotation.x = -Math.PI / 2
   const pin = ball(0.036, basic(0xffbd56))
-  // The inner oval is a stance target. The dashed perimeter marks the
-  // estimated stretch range. The dot follows the player's actual base.
-  const zoneGroup = new T.Group()
-  scene.add(zoneGroup)
-  const colors = { balanced: 0x67ff99, stretch: 0xffd259, far: 0xff6c62 }
-  function zoneBand(inner, outer, color, opacity, dashed = false) {
-    const geo = new T.RingGeometry(inner, outer, 96)
-    // Skip alternate pairs of wedges (two triangles per wedge).
-    if (dashed) geo.setIndex(Array.from(geo.index.array).filter((_, i) => i % 24 < 12))
-    const band = mesh(geo, basic(color, opacity), zoneGroup)
-    band.rotation.x = -Math.PI / 2
-  }
-  zoneBand(0, 1, colors.balanced, 0.26)
-  zoneBand(0.895, 1, colors.balanced, 0.98)
-  zoneBand(1, stretchScale, colors.stretch, 0.095)
-  zoneBand(stretchScale - 0.077, stretchScale, colors.stretch, 0.9, true)
-  const footMark = ball(0.061, basic(colors.balanced))
-  footMark.scale.y *= 0.75
-  const footEdge = ring(0.085, 0.038, 0x083338)
   const projected = v()
   let lastCam
-  function draw(g, ui, elapsed, history, zone) {
+  function draw(g, ui, elapsed, history) {
     const { b, c, s } = g,
       pose = c.pose
     const y = (g.s && !g.s.down && !g.rally ? g.delivery : ui.feed)[3]
@@ -354,14 +334,6 @@ export function makeView(canvas) {
     gun.position.y = y
     muzzle.position.set(0, y, 0.205)
     feeder.visible = !g.rally
-    zoneGroup.visible = footMark.visible = footEdge.visible = !!zone
-    if (zone) {
-      zoneGroup.position.set(zone.x, 0.004, zone.z)
-      zoneGroup.scale.set(zone.width, 1, zone.depth)
-      footMark.material.color.set(colors[zone.status])
-      footMark.position.set(b.p.x, 0.045, b.p.z)
-      footEdge.position.set(b.p.x, 0.012, b.p.z)
-    }
     human(g, ui.depth)
     opponent(g.cpu, false)
     mark.visible = shade.visible = !!s

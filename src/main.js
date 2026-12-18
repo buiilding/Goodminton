@@ -1,9 +1,8 @@
-import { makePositionGuide } from './position.js'
 import '@fontsource-variable/inter-tight'
 import './style.css'
 import { create, FixedClock, defaults } from './sim.js'
 import { feeds } from './feeds.js'
-import { dt, clamp, v } from './math.js'
+import { dt, clamp } from './math.js'
 import { makeDepthView, gapText } from './depth.js'
 import { cueBand, slideBlocked } from './courtPad.js'
 import { drawPad } from './padView.js'
@@ -15,7 +14,6 @@ const el = (id) => document.getElementById(id)
 const court = el('court'),
   view = makeView(court),
   depthView = makeDepthView(el('profile')),
-  positionGuide = makePositionGuide(),
   clock = new FixedClock()
 const mode = el('mode'),
   preset = el('preset')
@@ -58,7 +56,6 @@ const ui = {
   paths: false,
   debug: false,
   guide: true,
-  zone: true,
   depth: true,
 }
 const model = { ...defaults }
@@ -441,7 +438,7 @@ function ranges() {
   slider('modelRanges', 'Restitution', '', 0.45, 0.94, 0.01, model.cor, parameter('cor'))
   slider('modelRanges', 'Drag length', ' m', 3.6, 5.6, 0.05, model.L, parameter('L'))
 }
-for (const id of ['debug', 'paths', 'auto', 'shuffle', 'guide', 'zone'])
+for (const id of ['debug', 'paths', 'auto', 'shuffle', 'guide'])
   el(id).onchange = (e) => (ui[id] = e.target.checked)
 el('restore').onclick = () => {
   if (!live.rally) preset.value = 'High lift'
@@ -451,7 +448,6 @@ el('restore').onclick = () => {
   ui.interval = 3.5
   ui.auto = ui.shuffle = el('auto').checked = el('shuffle').checked = false
   ui.guide = el('guide').checked = true
-  ui.zone = el('zone').checked = true
   ranges()
 }
 ranges()
@@ -490,7 +486,7 @@ const set = (id, str) => {
   const node = el(id)
   if (node.textContent !== str) node.textContent = str
 }
-function hud(g, zone) {
+function hud(g) {
   const { s, b, c, hits, result, tick } = g,
     h = hits.at(-1)
   const time = (tick - g.release) * dt
@@ -661,12 +657,6 @@ function hud(g, zone) {
       tip = 'Prepare with the mouse · WASD to move'
     }
   }
-  if (zone && !a?.stroke && !(g.pad && slideBlocked(g.pad))) {
-    stage =
-      zone.status === 'balanced'
-        ? 'In position'
-        : (zone.status === 'stretch' ? 'Stretch · Move ' : 'Move ') + zone.direction
-  }
   if (replay && !paused) {
     title = h ? h.kind : 'Replay'
     tip = 'C changes camera · P pauses · V returns to practice'
@@ -757,14 +747,10 @@ function frame(now) {
       if (!frozen()) tick(remaining--)
     })
   }
-  const zone = ui.zone ? positionGuide(state()) : null
-  hud(state(), zone)
-  view.draw(state(), ui, elapsed, history, zone)
+  hud(state())
+  view.draw(state(), ui, elapsed, history)
   el('pad').hidden = !state().pad || !!activePanel
-  if (!el('pad').hidden) {
-    const target = zone && view.screen(v(zone.x, 0, zone.z))
-    drawPad(el('pad'), state(), view.screen(state().b.p), target)
-  }
+  if (!el('pad').hidden) drawPad(el('pad'), state(), view.screen(state().b.p))
   const showDepth = ui.depth && !activePanel && ui.cam !== 1
   el('depth').hidden = !showDepth
   depthView(state(), showDepth, history)

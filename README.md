@@ -53,8 +53,6 @@ Press **B** or use the swing menu to switch modes and reset the drill. In **Manu
 
 ## Reading depth
 
-On incoming shots, move the dot between your shoes into the green oval. The yellow band suggests a stretch. A red dot means you may be out of reach. The prompt gives the direction to move. You still control the approach, braking and swing timing. Press **F** and uncheck **Positioning zone** to hide it independently of the other guides.
-
 The default broadcast camera is fixed above and behind the center of the baseline. **G** toggles the depth guides. The blue ring sits below the center of the strings. The lime ring sits below the cork. The closer these rings are together, the smaller the horizontal gap. The rings alone say nothing about height.
 
 The inset looks from the side, with the net on the right. “Ahead” means the cork is closer to the net than the strings. An arrow at the edge shows a shuttle beyond the inset. Start the stroke before the dots meet so the racket has room to accelerate. After a miss, the inset holds the closest sampled pass. The distances below are relative to the string center along the three court axes. Left and right are from the player's perspective. These cues use observed positions only.
