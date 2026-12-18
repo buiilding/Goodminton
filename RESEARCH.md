@@ -10,6 +10,12 @@ This is a deterministic opponent with perfect information about launch, drag and
 
 Only the receiving racket on its own side can play the next shot. Scoring uses the first ground contact, singles lines and net crossing. There is no simulation of double hits, player faults, service boxes or match progression. Each point starts with the CPU serving. The practice machine uses a separate launch path.
 
+## Positioning zone
+
+The renderer forecasts the incoming shuttle at 120 Hz using a copy of its position, velocity and current drag. It favors descending contacts at 1.42–2.12 m, with a preference for midcourt on flatter shots. The target leaves room for contact 31–38 cm in front of the player, with a lateral offset for the racket side and lower backhands. It stays fixed as the player moves. A new shot, net deflection or change of drag triggers a fresh estimate.
+
+The green radii (46–50 cm) and yellow boundary (1.9 times the green radii) are visual estimates for a standing return. They do not model whether you have time to stop, which other contact points you can reach, or the extra reach from a lunge or jump. Green can still miss and red can still return. The guide has no input to the arm, movement or collision solvers. See `test/position.test.js` for contact checks across the six practice feeds.
+
 ## Court pad experiment
 
 This is a control design hypothesis. The browser supplies relative motion through pointer lock. The virtual cursor spans 300 by 230 sensitivity-adjusted units, with positive vertical motion toward the back line. The edges request up to 2.4 m either side of center and depths of 0.7 to 6.4 m beyond the net. A 750 ms trace shows the recent cursor path in simulation time. When a swing finishes or a new feed interrupts it, the cursor returns to center and its old trail clears. A new aim made between swings carries into the next feed. The controls and trace are recorded for replay.

@@ -40,6 +40,7 @@ try {
   await page.clock.runFor(320)
   await snap('serve')
   await page.clock.runFor(512)
+  assert.equal(await page.locator('#stage').textContent(), 'In position')
   await snap('receive')
   for (let i = 0; i < 3; i++) {
     const current = await inspect()
@@ -95,6 +96,21 @@ try {
       .then((t) => t.toLowerCase()),
     'contacts',
   )
+  await page.locator('#preset').selectOption('Rear corner')
+  await page.keyboard.press('Enter')
+  await page.clock.runFor(320)
+  const stage = page.locator('#stage')
+  assert.equal(await stage.textContent(), 'Move back right')
+  await snap('zone')
+  await page.keyboard.press('f')
+  await page.clock.runFor(48)
+  const setting = page.locator('#zone')
+  await setting.uncheck()
+  await page.clock.runFor(48)
+  assert.notEqual(await stage.textContent(), 'Move back right')
+  await setting.check()
+  await page.clock.runFor(48)
+  assert.equal(await stage.textContent(), 'Move back right')
 } finally {
   await browser.close()
 }
