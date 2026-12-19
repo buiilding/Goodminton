@@ -41,6 +41,26 @@ try {
   await snap('serve')
   await page.clock.runFor(512)
   await snap('receive')
+  // Inspect the same instant from every angle without advancing the point.
+  await page.keyboard.press('p')
+  const paused = await inspect()
+  const label = page.locator('#cameraLabel')
+  assert.equal(await label.textContent(), 'Shuttle Cam')
+  for (const name of ['Player Cam', 'Broadcast', 'Shuttle Cam']) {
+    await page.keyboard.press('c')
+    await page.clock.runFor(32)
+    assert.equal(await label.textContent(), name)
+  }
+  for (const name of ['Side', 'Overhead', 'Baseline', 'Follow']) {
+    await page.keyboard.press('k')
+    await page.clock.runFor(32)
+    assert.equal(await page.locator('#studyLabel').textContent(), name)
+  }
+  await page.keyboard.press('c')
+  await page.clock.runFor(32)
+  assert.equal(await label.textContent(), 'Shuttle Cam')
+  assert.deepEqual(await inspect(), paused)
+  await page.keyboard.press('p')
   for (let i = 0; i < 3; i++) {
     const current = await inspect()
     console.log(current)

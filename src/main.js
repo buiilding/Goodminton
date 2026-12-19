@@ -7,6 +7,7 @@ import { dt, clamp } from './math.js'
 import { makeDepthView, gapText } from './depth.js'
 import { cueBand, slideBlocked } from './courtPad.js'
 import { drawPad } from './padView.js'
+import { cycleView, playViews, studyViews } from './camera.js'
 import { makeView } from './view.js'
 import { Tape } from './record.js'
 import { unlock, play } from './sound.js'
@@ -50,7 +51,7 @@ let contacts = 0,
 let running = false,
   whoosh = 0
 const ui = {
-  cam: 0,
+  cam: playViews[0],
   feed: [...feeds['High lift']],
   auto: false,
   interval: 3.5,
@@ -276,7 +277,10 @@ function command(code) {
       break
     }
     case 'KeyC':
-      ui.cam = (ui.cam + 1) % 5
+      ui.cam = cycleView(ui.cam, playViews)
+      break
+    case 'KeyK':
+      ui.cam = cycleView(ui.cam, studyViews)
       break
     case 'KeyV':
       startReplay()
@@ -468,7 +472,8 @@ for (const [name, key] of Object.entries({
   'Reset court and score': 'R',
   'Pause / step': 'P / .',
   'Slow motion': 'T',
-  Camera: 'C',
+  'Shuttle Cam / Player Cam / Broadcast': 'C',
+  'Side / Overhead / Baseline / Follow': 'K',
   'Depth guides': 'G',
   'Replay / return': 'V',
   'Controls / settings': 'H / F',
@@ -663,7 +668,7 @@ function hud(g) {
   }
   if (replay && !paused) {
     title = h ? h.kind : 'Replay'
-    tip = 'C changes camera · P pauses · V returns to practice'
+    tip = 'K for study views · P pauses · V returns to play'
   }
   if (paused) {
     title = replay?.done
@@ -705,7 +710,9 @@ function hud(g) {
   set('status', status)
   set('pauseLabel', paused ? 'Resume' : 'Pause')
   set('slowLabel', rate === 1 ? 'Slow motion' : rate + '× speed')
-  set('cameraLabel', ['Broadcast', 'Side', 'Overhead', 'Baseline', 'Follow'][ui.cam])
+  const studying = studyViews.includes(ui.cam)
+  set('cameraLabel', studying ? 'Play view' : ui.cam)
+  set('studyLabel', studying ? ui.cam : 'Study views')
   el('readout').hidden = !ui.debug
   if (ui.debug)
     set(
@@ -756,9 +763,25 @@ function frame(now) {
   view.draw(state(), ui, elapsed, history, landing)
   el('pad').hidden = !state().pad || !!activePanel
   if (!el('pad').hidden)
-    drawPad(el('pad'), state(), view.screen(state().b.p), landing && view.screen(landing))
-  const showDepth = ui.depth && !activePanel && ui.cam !== 1
-  el('depth').hidden = !showDepth
+    drawPad(
+      el('pad'),
+      state(),
+      view.screen(state().b.p),
+      landing && view.screen(landing),
+      ui.cam === 'Shuttle Cam' || ui.cam === 'Player Cam',
+    )
+  const showDepth = ui.depth && !activePanel && ui.cam !== 'Side'
+  const depth = el('depth')
+  depth.hidden = !showDepth
+  // A wide, late clear can pass through the side inset on its way down.
+  let overlaps = false
+  const shuttle = state().s
+  if (showDepth && ui.cam === 'Shuttle Cam' && shuttle && !shuttle.down) {
+    const { x, y } = view.screen(shuttle.p)
+    const box = depth.getBoundingClientRect()
+    overlaps = x > box.left - 42 && y < box.bottom + 42 && y > box.top - 42
+  }
+  depth.classList.toggle('clear-flight', overlaps)
   depthView(state(), showDepth, history)
   requestAnimationFrame(frame)
 }

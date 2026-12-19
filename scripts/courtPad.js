@@ -130,7 +130,7 @@ try {
   assert.ok(miss.delay > 0.13 && miss.delay < 0.17 && miss.dy > 0.22 && miss.dy < 0.5)
   assert.equal(await page.locator('#prompt').textContent(), 'Early swing')
   await page.keyboard.press('v')
-  await page.keyboard.press('c')
+  await page.keyboard.press('k')
   const replayStart = await page.evaluate(() => lab.state().tick)
   await page.clock.runFor(Math.round(1000 * (miss.time + (miss.release - replayStart) / 480)))
   await page.screenshot({ path: 'output/playwright/early-pass.png' })

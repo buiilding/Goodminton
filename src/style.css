@@ -402,7 +402,12 @@ body:after {
     radial-gradient(ellipse 42% 24% at 6% 93%, #071829ab, transparent),
     radial-gradient(ellipse 32% 20% at 100% 94%, #07182996, transparent);
 }
+#depth.clear-flight {
+  opacity: 0.06;
+  transition: opacity 65ms;
+}
 #depth {
+  transition: opacity 160ms;
   position: fixed;
   right: 3vw;
   top: 88px;

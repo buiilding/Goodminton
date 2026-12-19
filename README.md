@@ -32,7 +32,7 @@ Select **High lift** in **Court pad** and stay at base.
 3. For more precision, position the dot before the feed and tap **X** in the band. A quick slide requests a flatter flight than a held aim. You can also hold **left mouse** for a steeper return or **right mouse** for more height.
 4. Use **WASD** to get into reach. Position and timing still matter. Watch where the shuttle lands and try the same placement from closer to the net. **F** adjusts sensitivity and **T** slows time.
 
-Use the lime band as a timing guide. Start a little early and the shuttle can clip the frame or sail over the racket. You get one stroke per feed. After an early miss, the guide shows how early you started and how close the cork came to the center of the strings. Press **V**, then **C** for a side replay.
+Use the lime band as a timing guide. Start a little early and the shuttle can clip the frame or sail over the racket. You get one stroke per feed. After an early miss, the guide shows how early you started and how close the cork came to the center of the strings. Press **V**, then **K** for a side replay.
 
 A **very early** slide leaves the dot in place and shows **Too early**. Stop moving for 100 ms before trying again. Continuous jiggling keeps the pad blocked.
 
@@ -51,11 +51,17 @@ The meter estimates when to start the swipe. The cue comes earlier on high lifts
 
 Press **B** or use the swing menu to switch modes and reset the drill. In **Manual swing**, prepare the high lift by moving the white dot up to the lime ring (about 200 mouse units). Press Enter and sweep down through center at the notch (roughly 235 units in 80 ms). Manual mode uses the original free racket mapping and automatic face orientation.
 
+## Cameras
+
+The default **Shuttle Cam** tracks the flight from behind the player. It pulls back on high clears, tilts down on short shots and steadies near contact. Use **C** to switch to **Player Cam** for a fixed angle behind your shoulder, then **Broadcast** for a fixed view of the court. One more press returns to Shuttle Cam. The camera only changes your view. W always moves toward the net and the top of the pad always aims deep.
+
+Use **K** to cycle through Side, Overhead, Baseline and Follow during play or replay. **C** returns from those views to Shuttle Cam. Pause with **P** to compare views at the same instant.
+
 ## Reading depth
 
 The stationary **white circle** marks where an incoming shuttle will first touch the floor if you let it go. You can meet it earlier in the flight, so choose your own stance and leave space for the racket. Press **F** and uncheck **Landing marker** to hide the circle independently of the depth guides.
 
-The default broadcast camera is fixed above and behind the center of the baseline. **G** toggles the depth guides. Compare the blue ring below the center of the strings with the foot of the dashed line beneath the shuttle to judge the horizontal gap. Check the side view for height.
+**G** toggles the depth guides. Compare the blue ring below the center of the strings with the foot of the dashed line beneath the shuttle to judge the horizontal gap. Check the side view for height.
 
 The inset looks from the side, with the net on the right. “Ahead” means the cork is closer to the net than the strings. An arrow at the edge shows a shuttle beyond the inset. Start the stroke before the dots meet so the racket has room to accelerate. After a miss, the inset holds the closest sampled pass. The distances below are relative to the string center along the three court axes. Left and right are from the player's perspective. These cues use observed positions only.
 
@@ -96,11 +102,12 @@ The wrist motion changes continuously with contact height and distance from the 
 | T | Cycle normal, half and quarter speed |
 | P / period | Pause or resume / step one 480 Hz tick |
 | G | Toggle depth guides (also switches shoulder framing in Follow) |
-| C | Broadcast, side, overhead, baseline and follow cameras. Movement axes stay fixed |
+| C | Shuttle Cam, Player Cam and Broadcast |
+| K | Side, Overhead, Baseline and Follow |
 | V | Replay the last point, feed or recent free swing. Press again to return to the paused live state |
 | Backquote | Analysis panel. Close with × to keep overlays, uncheck them to hide |
 
-During replay use **C**, **P**, **T** and **period** to study the contact. In Analysis the pink dot is your request, lime is the actual head, cyan shows the normal and body center of mass, orange marks the contact and its normal. Closest is the sampled cork-minus-head vector in world meters. Bed coordinates are millimeters across, along and normal to the strings. Save the current input tape to JSON or play a saved tape. The recording includes the numerical initial state, feed and commands. The rolling buffer holds roughly 12 seconds and the last completed feed is retained until a new feed or reset. The format is local to this build.
+During replay use **C**, **K**, **P**, **T** and **period** to study the contact. In Analysis the pink dot is your request, lime is the actual head, cyan shows the normal and body center of mass, orange marks the contact and its normal. Closest is the sampled cork-minus-head vector in world meters. Bed coordinates are millimeters across, along and normal to the strings. Save the current input tape to JSON or play a saved tape. The recording includes the numerical initial state, feed and commands. The rolling buffer holds roughly 12 seconds and the last completed feed is retained until a new feed or reset. The format is local to this build.
 
 ## Verification
 
@@ -118,4 +125,4 @@ With the development server running and Chrome installed, run `npm run browser`.
 
 See [simulation and research notes](RESEARCH.md) for evidence, design decisions, validation results and the limits of this prototype.
 
-To study a successful stroke without swinging, open **Analysis → Play recording**, select [examples/overhead.json](examples/overhead.json), then use **C** for the side view.
+To study a successful stroke without swinging, open **Analysis → Play recording**, select [examples/overhead.json](examples/overhead.json), then use **K** for the side view.

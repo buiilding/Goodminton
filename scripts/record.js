@@ -58,7 +58,7 @@ try {
   console.log(end)
   if (save) await page.keyboard.press('t')
   await page.keyboard.press('v')
-  await page.keyboard.press('c')
+  await page.keyboard.press('k')
   for (let j = 0; j < (save ? 388 : 240); j++) await frame()
   if (save) {
     await page.keyboard.press('t')

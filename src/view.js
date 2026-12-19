@@ -1,3 +1,4 @@
+import { makeChaseCamera } from './camera.js'
 import { serveSpot } from './rally.js'
 import * as T from 'three'
 import { v, sub, add, clamp, up, ease, front } from './math.js'
@@ -328,10 +329,13 @@ export function makeView(canvas) {
   landingRing.position.z = 0.002
   landingRing.renderOrder = 1
   const projected = v()
+  const chase = makeChaseCamera()
   let lastCam
   function draw(g, ui, elapsed, history, landing) {
     const { b, c, s } = g,
       pose = c.pose
+    const chasing = ui.cam === 'Shuttle Cam' || ui.cam === 'Player Cam'
+    if (chasing) chase(camera, g, ui.cam, ui.cam !== lastCam)
     const y = (g.s && !g.s.down && !g.rally ? g.delivery : ui.feed)[3]
     tube.position.y = y / 2
     tube.scale.y = y
@@ -355,9 +359,9 @@ export function makeView(canvas) {
       shuttle.rotateY(s.roll)
       // Keep the bright cork readable at the far end without cancelling
       // the change in angular size as it approaches the player.
-      const distance = (ui.cam === 0 ? broadcast : camera).position.distanceTo(s.p)
+      const distance = (ui.cam === 'Broadcast' ? broadcast : camera).position.distanceTo(s.p)
       const scale =
-        ui.cam === 0
+        ui.cam === 'Broadcast'
           ? 1.6 * Math.sqrt(distance / 22.8)
           : ui.depth
             ? 1.44 * Math.sqrt(distance / 4.5)
@@ -405,19 +409,20 @@ export function makeView(canvas) {
     racketPath(history, 0, ui.paths ? 100 : 0)
     shuttlePath(history, 1, s ? (ui.paths ? 600 : 12) : 0)
     // Keep the entire far court ahead of the fog in the long-lens view.
-    scene.fog.near = ui.cam === 0 ? 31 : 12
-    scene.fog.far = ui.cam === 0 ? 46 : 32
+    scene.fog.near = ui.cam === 'Broadcast' ? 31 : 12
+    scene.fog.far = ui.cam === 'Broadcast' ? 46 : 32
     // Indicate exceptionally high lifts without moving the broadcast camera.
     aboveFrame.visible = false
-    if (ui.cam === 0) {
-      if (s && projected.copy(s.p).project(broadcast).y > 1) {
+    if (ui.cam === 'Broadcast' || chasing) {
+      const active = chasing ? camera : broadcast
+      if (s && projected.copy(s.p).project(active).y > 1) {
         projected.y = 1 - 30 / innerHeight
-        aboveFrame.position.copy(projected).unproject(broadcast)
-        aboveFrame.quaternion.copy(broadcast.quaternion)
+        aboveFrame.position.copy(projected).unproject(active)
+        aboveFrame.quaternion.copy(active.quaternion)
         aboveFrame.visible = true
       }
       lastCam = ui.cam
-      renderer.render(scene, broadcast)
+      renderer.render(scene, active)
       return
     }
     const base = ui.depth
@@ -439,17 +444,17 @@ export function makeView(canvas) {
       target.set(b.p.x * 0.68 - 0.47, 1.16 + high * 1.3 + deep * 0.22, b.p.z - 2.4)
       fov = 56 + high * 6 + deep * 3
     } else base.z += lift * 1.26
-    if (ui.cam === 1) {
+    if (ui.cam === 'Side') {
       base.set(10.7, 3.35, 0)
       target.set(0, 1.8, 0)
       fov = 57
     }
-    if (ui.cam === 2) {
+    if (ui.cam === 'Overhead') {
       base.set(0, 12.8, 4.5)
       target.set(0, 0, 0)
       fov = 65
     }
-    if (ui.cam === 3) {
+    if (ui.cam === 'Baseline') {
       base.set(0, 3.95, 10.7)
       target.set(0, 1.3, 2)
       fov = 52
@@ -465,7 +470,7 @@ export function makeView(canvas) {
     renderer.render(scene, camera)
   }
   function screen(world) {
-    const p = world.clone().project(lastCam === 0 ? broadcast : camera)
+    const p = world.clone().project(lastCam === 'Broadcast' ? broadcast : camera)
     return { x: ((1 + p.x) * innerWidth) / 2, y: ((1 - p.y) * innerHeight) / 2 }
   }
   return { draw, screen }

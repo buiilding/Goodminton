@@ -2,21 +2,22 @@ import { gapTicks, slideBlocked, trailTicks } from './courtPad.js'
 import { clamp } from './math.js'
 
 // Anchor the half-court to the player's floor projection. Draw in screen
-// space so the same mouse movement remains readable from all five cameras.
-export function drawPad(canvas, g, foot, landing) {
+// space so the same mouse movement remains readable from every camera.
+export function drawPad(canvas, g, foot, landing, chase) {
   const { pad, tick } = g
   const scale = clamp(innerHeight / 860, 0.7, 1.3)
   const w = 176 * scale,
     h = 88 * scale,
     ratio = Math.min(2, devicePixelRatio)
   const bottom = innerWidth > 850 ? innerHeight - 97 : innerHeight * 0.73
-  const top = Math.min(foot.y + 7, bottom - h)
+  const top = Math.min(foot.y + 7, bottom - h + (chase ? 10 : 0))
   // Reserve space for the prompt and stats when the player is deep.
   // Near the baseline, shift beside the shoes instead of covering them.
   const low = top + h > innerHeight - 205
   const left = low ? Math.min(innerWidth * 0.35, innerWidth / 2 - w / 2) : 4
   const right = innerWidth - w - (low && innerWidth > 620 ? Math.min(innerWidth * 0.28, 270) : 4)
-  const offset = top < foot.y - 4 ? (foot.x > (left + right + w) / 2 ? -1 : 1) * w * 0.98 : 0
+  const offset =
+    !chase && top < foot.y - 4 ? (foot.x > (left + right + w) / 2 ? -1 : 1) * w * 0.98 : 0
   const x = clamp(foot.x - w / 2 + offset, left, right)
   const y = clamp(top, 75, innerHeight - h - 64)
   canvas.style.left = x + 'px'
