@@ -53,9 +53,9 @@ Press **B** or use the swing menu to switch modes and reset the drill. In **Manu
 
 ## Reading depth
 
-The stationary **white circle** marks where an incoming shuttle will first touch the floor if you let it go. The moving lime ring shows where the shuttle is now. You can meet it earlier in the flight, so choose your own stance and leave space for the racket. Press **F** and uncheck **Landing marker** to hide the circle independently of the depth guides.
+The stationary **white circle** marks where an incoming shuttle will first touch the floor if you let it go. You can meet it earlier in the flight, so choose your own stance and leave space for the racket. Press **F** and uncheck **Landing marker** to hide the circle independently of the depth guides.
 
-The default broadcast camera is fixed above and behind the center of the baseline. **G** toggles the depth guides. The blue ring sits below the center of the strings. The lime ring sits below the cork. The closer these rings are together, the smaller the horizontal gap. The rings alone say nothing about height.
+The default broadcast camera is fixed above and behind the center of the baseline. **G** toggles the depth guides. Compare the blue ring below the center of the strings with the foot of the dashed line beneath the shuttle to judge the horizontal gap. Check the side view for height.
 
 The inset looks from the side, with the net on the right. “Ahead” means the cork is closer to the net than the strings. An arrow at the edge shows a shuttle beyond the inset. Start the stroke before the dots meet so the racket has room to accelerate. After a miss, the inset holds the closest sampled pass. The distances below are relative to the string center along the three court axes. Left and right are from the player's perspective. These cues use observed positions only.
 
@@ -74,7 +74,7 @@ The wrist motion changes continuously with contact height and distance from the 
 
 - **Flat drive**. Watch the short countdown and use a compact forward swipe. Experiment with speed and face angle.
 - **Backhand**. The shuttle approaches on the left. Try an up-right gesture. The grip changes continuously across your torso.
-- **Rear corner**. Get behind the flight yourself. Use the shuttle shadow, step back and right, and compare a standing overhead with a jumping one.
+- **Rear corner**. Get behind the flight yourself. Step back and right, then compare a standing overhead with a jumping one.
 - **Defense**. This fast feed lands to your left. Prepare early. Try a quiet block first.
 - **Custom**. Change speed, elevation, azimuth or release height in the feed settings. Some settings will feed into the tape or completely out of reach. Auto feed waits for landing and the selected interval. Shuffle draws from the six standard releases.
 

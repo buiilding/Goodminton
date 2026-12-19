@@ -252,8 +252,8 @@ export function makeView(canvas) {
   white.side = T.DoubleSide
   ball(0.013, accent, shuttle)
   line(v(0, -0.014), v(0, -0.009), 0.015, dark, shuttle)
-  const mark = ring(0.114, 0.023, 0xdeff66),
-    shade = shadow(0.076, 0.076, 0.65)
+  const missMark = ring(0.24, 0.048, 0xff9d70)
+  missMark.material.opacity = 0.92
   // Drop both true world positions onto the court. The dashed guides
   // share the camera with the athlete and disappear behind solid geometry.
   function dropLine(color) {
@@ -342,7 +342,7 @@ export function makeView(canvas) {
     if (landing) landingEdge.position.set(landing.x, 0.005, landing.z)
     human(g, ui.depth)
     opponent(g.cpu, false)
-    mark.visible = shade.visible = !!s
+    missMark.visible = !!s?.down && (g.rally ? g.result !== 'You win' : g.result !== 'In')
     shuttle.visible = !!s || !!g.rally
     if (g.rally && !s) {
       shuttle.position.copy(serveSpot)
@@ -363,13 +363,7 @@ export function makeView(canvas) {
             ? 1.44 * Math.sqrt(distance / 4.5)
             : distance * 0.235
       shuttle.scale.setScalar(s.down ? 1 : clamp(scale, 1, 3.9))
-      shade.position.set(s.p.x, 0.006, s.p.z)
-      mark.position.set(s.p.x, 0.007, s.p.z)
-      mark.material.opacity = 0.92
-      mark.scale.setScalar(s.down ? 2.1 : 1)
-      mark.material.color.set(
-        s.down && (g.rally ? g.result !== 'You win' : g.result !== 'In') ? 0xff9d70 : 0xdeff66,
-      )
+      if (missMark.visible) missMark.position.set(s.p.x, 0.007, s.p.z)
     }
     const compare = ui.depth && !s?.down && !g.hits.length && (!g.rally || g.rally.turn === 'you')
     headMark.visible = stringSpot.visible = compare
