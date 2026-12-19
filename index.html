@@ -33,7 +33,8 @@
       </select>
       <div class="group">
         <select id="preset" aria-label="Opponent or feed preset">
-          <option value="cpu">Vs CPU</option></select
+          <option value="cpu">Vs CPU</option>
+          <option value="watch">CPU vs CPU</option></select
         ><button id="tune" title="Settings (F)" aria-label="Settings">
           <svg viewBox="0 0 24 24">
             <path d="M3 7h5m4 0h9M3 17h9m4 0h5" />
@@ -63,8 +64,10 @@
         <label class="check">Predicted flight path (Y)<input id="prediction" type="checkbox" checked /></label>
         <label class="check">Landing marker<input id="landing" type="checkbox" checked /></label>
         <label class="check">Swing timing guide<input id="guide" type="checkbox" checked /></label>
-        <h3>Racket control</h3>
-        <div id="mouseRange"></div>
+        <div id="racketSettings">
+          <h3>Racket control</h3>
+          <div id="mouseRange"></div>
+        </div>
         <button id="restore">Restore defaults</button>
       </article>
       <article id="controls" hidden>
@@ -74,6 +77,12 @@
           slide in the lime band or tap X in Court pad. Return to base after each shot. Enter starts
           the next point and R clears the score. Choose a feed preset instead of Vs CPU for
           practice.
+        </p>
+        <h3>CPU vs CPU</h3>
+        <p>
+          Choose CPU vs CPU to watch Orange and Blue play continuously. The winner serves next.
+          Click the court or press P to pause and resume. Use C for play cameras, K for study
+          views, T for slow motion, V for replay and R to restart the score.
         </p>
         <h3>Movement assist</h3>
         <p>

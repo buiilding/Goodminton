@@ -25,6 +25,7 @@ const newDrill = () =>
     assisted: mode.value === 'assisted',
     courtPad: mode.value === 'pad',
     opponent: preset.value === 'cpu',
+    watch: preset.value === 'watch',
   })
 let live = newDrill(),
   tape = new Tape(),
@@ -80,7 +81,7 @@ function clearInput() {
 }
 function grab() {
   unlock()
-  if (!locked())
+  if (!locked() && !live.rally?.watch)
     court.requestPointerLock()?.catch(() => {
       paused = true
       set('tip', 'Click the court again to capture the mouse.')
@@ -115,6 +116,7 @@ function reset() {
   clearInput()
   paused = false
   if (activePanel) panel()
+  if (live.rally?.watch) send()
 }
 function send() {
   if (replay) stopReplay()
@@ -160,6 +162,7 @@ function tick(remaining = 1) {
       return
     }
   } else {
+    if (g.rally?.watch && g.result && (g.tick - g.finish) * dt >= 2) send()
     if (!g.rally && running && ui.auto && g.tick >= repeatAt && g.result) send()
     const input = {}
     if (queue) {
@@ -196,9 +199,11 @@ function tick(remaining = 1) {
     }
     const x = Number(keys.has('KeyD')) - Number(keys.has('KeyA')),
       z = Number(keys.has('KeyS')) - Number(keys.has('KeyW'))
-    if (x) input.x = x
-    if (z) input.z = z
-    if (ui.moveAssist && (x || z)) input.moveAssist = true
+    if (!g.rally?.watch) {
+      if (x) input.x = x
+      if (z) input.z = z
+      if (ui.moveAssist && (x || z)) input.moveAssist = true
+    }
     const [left, right] = g.b.feet
     const leftDown = left.planted
     const rightDown = right.planted
@@ -254,6 +259,8 @@ function command(code) {
     return
   }
   if (activePanel) return
+  if (live.rally?.watch && (actions[code] || ['KeyB', 'KeyX', 'KeyZ', 'KeyJ'].includes(code)))
+    return
   switch (code) {
     case 'KeyB':
       mode.selectedIndex = (mode.selectedIndex + 1) % mode.options.length
@@ -329,7 +336,7 @@ window.addEventListener('blur', () => {
 })
 document.addEventListener('pointerlockchange', () => {
   clearInput()
-  if (!locked() && running && !activePanel && !replay) paused = true
+  if (!locked() && running && !activePanel && !replay && !live.rally?.watch) paused = true
 })
 mode.onchange = () => {
   mode.blur()
@@ -347,7 +354,10 @@ document.addEventListener('contextmenu', (e) => {
 court.onclick = () => {
   if (locked() && !paused) return
   if (activePanel) panel()
-  else {
+  else if (live.rally?.watch) {
+    unlock()
+    command('KeyP')
+  } else {
     grab()
     paused = false
   }
@@ -363,7 +373,10 @@ for (const button of document.querySelectorAll('nav button'))
     button.blur()
     command(button.dataset.key)
   }
-el('sound').onclick = () => command('KeyM')
+el('sound').onclick = () => {
+  unlock()
+  command('KeyM')
+}
 el('tune').onclick = () => panel('settings')
 el('help').onclick = () => panel('controls')
 el('close').onclick = () => panel()
@@ -399,9 +412,27 @@ const practice = document.createElement('optgroup')
 practice.label = 'Practice'
 for (const name in feeds) practice.append(new Option(name, name))
 preset.append(practice)
+let playerView
 preset.onchange = () => {
+  const watch = preset.value === 'watch'
+  if (watch && !live.rally?.watch) {
+    playerView = { cam: ui.cam, depth: ui.depth, prediction: ui.prediction, landing: ui.landing }
+    ui.cam = 'Broadcast'
+    ui.prediction = ui.landing = false
+    if (ui.depth) command('KeyG')
+    if (locked()) document.exitPointerLock()
+    if (navigator.userActivation.isActive) unlock()
+  } else if (live.rally?.watch && !watch) {
+    if (ui.depth !== playerView.depth) command('KeyG')
+    Object.assign(ui, playerView)
+  }
+  el('prediction').checked = ui.prediction
+  el('landing').checked = ui.landing
+  mode.hidden = watch
+  for (const id of ['moveAssist', 'guide']) el(id).parentElement.hidden = watch
+  el('racketSettings').hidden = watch
   if (feeds[preset.value]) ui.feed = [...feeds[preset.value]]
-  if (!!live.rally !== (preset.value === 'cpu')) reset()
+  if (watch || live.rally?.watch || !!live.rally !== (preset.value === 'cpu')) reset()
   ranges()
   preset.blur()
 }
@@ -454,7 +485,16 @@ function ranges() {
   slider('modelRanges', 'Restitution', '', 0.45, 0.94, 0.01, model.cor, parameter('cor'))
   slider('modelRanges', 'Drag length', ' m', 3.6, 5.6, 0.05, model.L, parameter('L'))
 }
-for (const id of ['debug', 'paths', 'auto', 'shuffle', 'guide', 'landing', 'prediction', 'moveAssist'])
+for (const id of [
+  'debug',
+  'paths',
+  'auto',
+  'shuffle',
+  'guide',
+  'landing',
+  'prediction',
+  'moveAssist',
+])
   el(id).onchange = (e) => (ui[id] = e.target.checked)
 el('restore').onclick = () => {
   if (!live.rally) preset.value = 'High lift'
@@ -668,7 +708,14 @@ function hud(g) {
     }
   }
   const r = g.rally
-  if (r) {
+  if (r?.watch) {
+    const next = r.turn === 'cpu' ? 'Blue' : 'Orange'
+    stage = result ? r.reason + ' · Point ' + (r.you + r.cpu) : 'Point ' + (r.you + r.cpu + 1)
+    title = result ?? (r.shots ? next + ' to return' : next + ' serving')
+    tip = result
+      ? 'Next point starts automatically · V to replay'
+      : 'Click to pause · C for cameras · K for study views'
+  } else if (r) {
     if (!s) {
       stage = 'Singles · Vs CPU'
       title = locked() ? 'Press Enter to start' : 'Click court to play'
@@ -704,22 +751,28 @@ function hud(g) {
       : locked()
         ? 'Press P to resume'
         : 'Click court to resume'
-    tip = replay?.done ? 'V returns to practice' : 'Advance one physics step with .'
+    tip = replay?.done ? 'V returns to live play' : 'Advance one physics step with .'
   }
   set('stage', stage)
   set('prompt', title)
   set('tip', tip)
   const exit = replay ? h?.exit : lastExit
   el('machine').hidden = !!live.rally
-  set('activity', r ? 'Singles' : 'Practice')
-  set('scoreLabel', r ? 'You · CPU' : 'Contacts')
+  set('activity', r?.watch ? 'Spectating' : r ? 'Singles' : 'Practice')
+  set('scoreLabel', r?.watch ? 'Orange · Blue' : r ? 'You · CPU' : 'Contacts')
   set('exitLabel', r ? 'Rally' : 'Exit speed')
   set('unit', r ? 'shots' : 'km/h')
   set('score', r ? r.you + ' – ' + r.cpu : contacts + ' / ' + total)
   set('exit', r ? String(r.shots) : exit ? Math.round(exit * 3.6) + '' : '–')
   const cue = a ? Math.max(dt, a.cue) : 1.35
   el('meter').hidden =
-    r?.turn === 'cpu' || !(a ? ui.guide : aid) || !s || !!h || !!result || time > cue + 0.27
+    !!r?.watch ||
+    r?.turn === 'cpu' ||
+    !(a ? ui.guide : aid) ||
+    !s ||
+    !!h ||
+    !!result ||
+    time > cue + 0.27
   if (!el('meter').hidden) {
     el('meterfill').style.width = clamp((time / cue) * 0.85) * 100 + '%'
     // A practice cue only. Actual contact depends on the stance and the feed.
@@ -794,7 +847,8 @@ function frame(now) {
   const studyingFeet = ui.cam === 'Footwork'
   if (studyingFeet) view.draw(state(), { ...ui, depth: false }, elapsed, history)
   else view.draw(state(), ui, elapsed, history, landing, path)
-  el('pad').hidden = !state().pad || !!activePanel || (studyingFeet && !!replay)
+  el('pad').hidden =
+    !!state().rally?.watch || !state().pad || !!activePanel || (studyingFeet && !!replay)
   if (!el('pad').hidden)
     drawPad(
       el('pad'),
@@ -817,6 +871,10 @@ function frame(now) {
   depth.classList.toggle('clear-flight', overlaps)
   depthView(state(), showDepth, history, path)
   requestAnimationFrame(frame)
+}
+if (new URLSearchParams(location.search).has('watch')) {
+  preset.value = 'watch'
+  preset.onchange()
 }
 requestAnimationFrame(frame)
 if (import.meta.env.DEV)

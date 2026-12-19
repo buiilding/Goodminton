@@ -23,6 +23,12 @@ The court opens in **Vs CPU** with **Court pad** controls. Click the court and p
 
 These are casual singles points. The CPU serves every time. There is no service rotation, game limit or online multiplayer. Press **Esc** to release the mouse and choose a practice feed from the **Vs CPU** menu. Changing between practice and singles resets the score.
 
+## Watch CPU vs CPU
+
+Choose **CPU vs CPU** from the **Vs CPU** menu or [open the spectator view](http://127.0.0.1:5188/?watch). Play starts immediately in Broadcast view. Orange is near and Blue is far. Blue serves first. After a two-second break the point winner serves. Scoring continues until you press **R** or switch modes.
+
+Click the court or press **P** to pause and resume. **C** changes cameras, **K** opens study views and **T** slows time. **V** replays the current or just-finished rally within the recording's 12-second window. Press **V** again and **P** to resume. The mouse stays free in spectator mode. Returning to a playable mode restores your previous camera and guides.
+
 ## First practice drill
 
 Select **High lift** in **Court pad** and stay at base.

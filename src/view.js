@@ -354,7 +354,8 @@ export function makeView(canvas) {
     if (landing) landingEdge.position.set(landing.x, 0.005, landing.z)
     human(g, ui.depth)
     opponent(g.cpu, false)
-    missMark.visible = !!s?.down && (g.rally ? g.result !== 'You win' : g.result !== 'In')
+    missMark.visible =
+      !!s?.down && (g.rally ? !g.rally.watch && g.result !== 'You win' : g.result !== 'In')
     shuttle.visible = !!s || !!g.rally
     if (g.rally && !s) {
       shuttle.position.copy(serveSpot)

@@ -160,10 +160,11 @@ function arc(age, speed) {
   return 1.45 * (1 - Math.exp((-omega * t) / 1.45))
 }
 
-export function prepare(g, input) {
+export function prepare(g, input, receiving = true) {
   const { assist: a, b, c, s, params } = g
   const time = (g.tick - (g.release ?? 0)) * dt
-  const incoming = s && !s.down && !g.hits.length && (!g.rally || g.rally.turn === 'you')
+  const incoming =
+    receiving && s && !s.down && !g.hits.length && (!g.rally || g.rally.turn === 'you')
   if (input.feed) a.trim.set(0, 0, 0)
   a.face += ((input.face ?? 0) - a.face) * ease(40, dt)
   // On a soft pickup, keep the racket compact until the shuttle has

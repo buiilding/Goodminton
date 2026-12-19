@@ -102,3 +102,53 @@ test('singles scoring checks the correct half, sidelines, net and service miss',
   finishPoint({ rally, s: { p: v(0, 0, -3.36) } })
   assert.equal(rally.you, 1)
 })
+
+test('spectators see real contacts on both halves and the winner serves next', () => {
+  const g = create({ watch: true })
+  const servers = new Set()
+  let winner = 'cpu'
+  for (let point = 0; point < 4; point++) {
+    step(g, { serve: true })
+    const r = g.rally
+    assert.equal(r.server, winner)
+    servers.add(r.server)
+    assert.equal(r.shots, 0)
+    assert.equal(g.s.p.z < 0, winner === 'cpu')
+    let count = 0
+    while (!g.result && g.tick - r.start < 16000) {
+      const far = r.turn === 'cpu'
+      step(g)
+      if (r.last?.tick !== g.tick) continue
+      count++
+      assert.equal(r.last.point.z < 0, far)
+      assert.ok(r.last.impulse.length() > 0)
+      assert.equal(r.turn, far ? 'you' : 'cpu')
+    }
+    assert.ok(g.result && count >= 2)
+    assert.equal(r.shots, count)
+    assert.equal(r.you + r.cpu, point + 1)
+    winner = r.winner
+    assert.equal(g.result, winner === 'you' ? 'Orange wins' : 'Blue wins')
+  }
+  assert.equal(servers.size, 2)
+})
+
+test('spectator controls cannot steer either player and a saved point replays exactly', () => {
+  const g = create({ watch: true })
+  const clean = create({ watch: true })
+  const tape = new Tape()
+  for (let i = 0; i < 8000 && !g.result; i++) {
+    const input = i ? {} : { serve: true }
+    tape.record(g, { ...input, action: 'jump', x: 1, moveAssist: true, hit: true, dx: 25 })
+    step(clean, input)
+  }
+  assert.ok(g.result)
+  assert.deepEqual(g.rally, clean.rally)
+  const saved = Tape.load(tape.save(g.rally.start))
+  const replay = saved.replay(saved.start)
+  while (replay.next()) {}
+  assert.deepEqual(replay.state.s, g.s)
+  assert.deepEqual(replay.state.b, g.b)
+  assert.deepEqual(replay.state.cpu.b, g.cpu.b)
+  assert.deepEqual(replay.state.rally, g.rally)
+})

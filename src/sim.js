@@ -1,12 +1,4 @@
-import {
-  rallyState,
-  serve,
-  playOpponent,
-  chase,
-  opponentContact,
-  finishPoint,
-  turn,
-} from './rally.js'
+import { rallyState, serve, playCPU, chase, opponentContact, finishPoint, turn } from './rally.js'
 import { createPad } from './courtPad.js'
 import { createAssist, prepare } from './assist.js'
 import { sub, dt } from './math.js'
@@ -17,7 +9,13 @@ import { flight, boundary, bounce, floorResult } from './flight.js'
 import { sweep, strike } from './impact.js'
 import { feed, feeds } from './feeds.js'
 export const defaults = { inertia: spec.inertia, cor: 0.81, L: 4.6, sensitivity: 1 }
-export function create({ assisted = false, courtPad = false, opponent = false } = {}) {
+export function create({
+  assisted = false,
+  courtPad = false,
+  opponent = false,
+  watch = false,
+} = {}) {
+  if (watch) courtPad = opponent = true
   const b = player(),
     c = controller()
   move(b, {}, c.target)
@@ -25,7 +23,7 @@ export function create({ assisted = false, courtPad = false, opponent = false } 
   return {
     b,
     c,
-    ...(opponent ? { cpu: create({ courtPad: true }), rally: rallyState() } : {}),
+    ...(opponent ? { cpu: create({ courtPad: true }), rally: rallyState(watch) } : {}),
     pad: courtPad ? createPad() : null,
     assist: assisted || courtPad ? createAssist(b, c) : null,
     tick: 0,
@@ -61,13 +59,16 @@ export function step(g, input = {}) {
   const { b, c, s, params } = g,
     prev = c.pose
   const cpuPrev = g.cpu?.c.pose
-  if (r) playOpponent(g)
-  if (input.moveAssist || g.footwork) input = assistMovement(g, input)
-  if (g.assist)
-    prepare(g, r && r.turn === 'you' && g.release === g.tick ? { ...input, feed: true } : input)
+  if (r) playCPU(g, 'cpu')
+  if (r?.watch) playCPU(g, 'you')
   else {
-    move(b, input, c.arm)
-    swing(c, b, input, params)
+    if (input.moveAssist || g.footwork) input = assistMovement(g, input)
+    if (g.assist)
+      prepare(g, r && r.turn === 'you' && g.release === g.tick ? { ...input, feed: true } : input)
+    else {
+      move(b, input, c.arm)
+      swing(c, b, input, params)
+    }
   }
   g.speed = c.pose.center.distanceTo(prev.center) / dt
   g.event = null
@@ -130,14 +131,14 @@ export function step(g, input = {}) {
         s.net = false
         if (far) {
           g.cpu.hits.push(hit)
-          g.hits = []
-          g.pull = null
-          g.release = g.tick + 1
           g.closest = null
-        } else {
-          g.hits.push(hit)
-          chase(g)
-        }
+          if (!r.watch) {
+            g.hits = []
+            g.pull = null
+            g.release = g.tick + 1
+          }
+        } else g.hits.push(hit)
+        if (!far || r.watch) chase(g)
       } else g.hits.push(hit)
       g.event = hit.kind
       g.lock = 0.012
