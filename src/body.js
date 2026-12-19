@@ -1,4 +1,5 @@
 import { v, sub, add, clamp, dt, ease, ramp, up, front } from './math.js'
+import { posture, stepTarget, finishLunge, blockStep } from './technique.js'
 import { gravity } from './flight.js'
 
 // Analytic two-link IK. All endpoints supplied by the controller, never by the shuttle.
@@ -79,7 +80,7 @@ export function move(b, { x = 0, z = 0, action, speedLimit = Infinity }, intent,
       b.u.addScaledVector(b.dir, 3.6).clampLength(0, 5.85)
     } else if (action === 'lunge') {
       b.u.addScaledVector(b.dir, 1.45).clampLength(0, 5.8)
-      b.lead = b.dir.x < -0.45 ? -1 : 1
+      b.lead = b.technique?.kind === 'forecourt' && b.dir.z < -0.35 ? 1 : b.dir.x < -0.45 ? -1 : 1
       const lead = b.feet.find((f) => f.side === b.lead)
       lead.takeoff = lead.p.clone()
     }
@@ -153,13 +154,30 @@ export function move(b, { x = 0, z = 0, action, speedLimit = Infinity }, intent,
     -1.35,
     1.35,
   )
-  b.hipTurn += (travel + aim * 0.36 - b.hipTurn) * ease(13, dt)
-  b.turn += (aim - b.turn) * ease(18, dt)
+  const tPose = b.technique
+  const pose = posture(b)
+  const blend = pose?.weight ?? 0
+  const hipAim = (travel + aim * 0.36) * (1 - blend) + (pose?.hip ?? 0) * blend
+  b.hipTurn += (hipAim - b.hipTurn) * ease(13, dt)
+  b.turn += (aim * (1 - blend) + (pose?.chest ?? 0) * blend - b.turn) * ease(18, dt)
+  if (pose && b.mode === 'ready' && blend > 0.45) {
+    if (tPose.kind === 'overhead' && b.u.z > 0.4) b.gait = tPose.rushed > 0.6 ? 'run' : 'chassé'
+    if (tPose.kind === 'forecourt' && tPose.stride > 0.2) b.gait = 'lunge'
+    if (tPose.kind === 'defense') b.gait = speed < 0.2 ? 'brace' : 'side step'
+  }
   const scissor =
     b.mode === 'jump' ? wind * (1 - ramp(0.13, 0.44, t)) - ramp(0.15, 0.48, t) * 0.72 : 0
   const hips = v(Math.cos(b.hipTurn), 0, Math.sin(b.hipTurn))
   const spread = 0.248 + 0.09 * (b.load + Number(b.mode === 'split')) - 0.12 * ramp(1.4, 4, speed)
-  const stepTime = clamp(0.156 - 0.018 * speed, 0.065, 0.16)
+  const approach =
+    pose &&
+    b.mode === 'ready' &&
+    blend > 0.4 &&
+    speed > 0.5 &&
+    (tPose.kind === 'overhead' || tPose.kind === 'forecourt')
+  const stepTime = approach
+    ? clamp(0.215 - 0.017 * speed, 0.13, 0.2)
+    : clamp(0.156 - 0.018 * speed, 0.065, 0.16)
   let worst = 0.085,
     foot
   for (const f of b.feet) {
@@ -173,6 +191,9 @@ export function move(b, { x = 0, z = 0, action, speedLimit = Infinity }, intent,
       if (lead) goal.x += dir.x * 0.154 * ramp(3.5, 1.8, speed)
       else goal.z -= 0.13 * ramp(2.4, 4.7, speed)
     }
+    f.pitch = 0
+    if (finishLunge(b, f) || blockStep(b, f)) continue
+    if (pose && (b.mode === 'ready' || b.mode === 'split')) stepTarget(b, f, goal, hips, pose)
     goal.y = 0.083
     if (lunge) {
       const leading = side === b.lead
@@ -214,11 +235,12 @@ export function move(b, { x = 0, z = 0, action, speedLimit = Infinity }, intent,
       continue
     }
     if (!f.start && !f.planted) {
-      f.p.y = 0.083
-      f.planted = true
+      f.p.y = Math.max(0.083, f.p.y - dt * 1.9)
+      f.planted = f.p.y <= 0.083
+      if (!f.planted) continue
     }
     if (f.start) {
-      const ahead = add(goal, b.u, stepTime * (1.46 - f.phase))
+      const ahead = add(goal, b.u, stepTime * ((approach ? 1.11 : 1.46) - f.phase))
       f.goal.lerp(ahead, ease(19, dt) * (1 - f.phase))
       f.phase = clamp(f.phase + dt / f.duration)
       f.p.lerpVectors(f.start, f.goal, ramp(0, 1, f.phase))
@@ -229,16 +251,29 @@ export function move(b, { x = 0, z = 0, action, speedLimit = Infinity }, intent,
         b.next = -side
       }
     } else {
-      f.want = add(goal, b.u, stepTime * 1.45)
+      f.want = add(goal, b.u, stepTime * (approach ? 1.11 : 1.45))
       const opening = speed < 0.5 && Math.abs(dir.x) > 0.5 && side === Math.sign(dir.x)
-      const urgency = f.want.distanceTo(f.p) + (side === b.next ? 0.04 : 0) + (opening ? 0.16 : 0)
+      const priority =
+        pose &&
+        tPose.kind === 'forecourt' &&
+        tPose.remaining > 0.29 &&
+        tPose.remaining < 0.48 &&
+        side === -1
+      const urgency =
+        f.want.distanceTo(f.p) +
+        (side === b.next ? 0.04 : 0) +
+        (opening ? 0.16 : 0) +
+        (priority ? 0.21 : 0)
       if (urgency > worst) {
         worst = urgency
         foot = f
       }
     }
   }
-  if (foot && b.feet.every((f) => f.planted)) {
+  // A running step has brief flight between supports. The trailing
+  // shoe can lift before the leading shoe lands at higher speeds.
+  const overlap = approach ? ramp(0.9, 3.9, speed) * 0.45 : 0
+  if (foot && b.feet.every((f) => f.planted || (overlap && f.start && f.phase >= 1 - overlap))) {
     foot.start = foot.p.clone()
     foot.goal = foot.want
     foot.phase = 0
@@ -246,11 +281,26 @@ export function move(b, { x = 0, z = 0, action, speedLimit = Infinity }, intent,
     foot.planted = false
   }
   // Drop the pelvis toward the support polygon as the legs spread.
-  const compress = b.landing * 0.89 + 0.046 * b.load + 0.045 * ramp(1, 5, speed)
+  const compress =
+    (pose && !lunge && !b.air ? pose.sink * blend : 0) +
+    b.landing * 0.89 +
+    0.046 * b.load +
+    0.045 * ramp(1, 5, speed)
   b.sink = ((b.sink ?? 0) - compress) * Math.exp(-31 * dt) + compress
   let height = 0.865 + b.air - b.reach * 0.27 - b.prone * 0.71 - b.sink
+  const center = pose ? add(b.p, pose.shift, blend) : b.p
   for (const f of b.feet) {
-    const h = add(b.p, hips, f.side * 0.103)
+    const h = add(center, hips, f.side * 0.103)
+    // Running through a plant can leave the rear shoe too far behind
+    // to wait for the opposite foot. Lift it before the knee straightens.
+    if (pose && f.planted && b.mode === 'ready' && f.p.distanceToSquared(h) > 0.68 ** 2) {
+      f.start = f.p.clone()
+      f.goal = add(b.p, b.u, 0.12).addScaledVector(hips, f.side * 0.18)
+      f.goal.y = 0.083
+      f.phase = 0
+      f.duration = 0.12
+      f.planted = false
+    }
     // Limit leg extension during an interrupted airborne step.
     if (!f.planted) {
       const delta = sub(f.p, h)
@@ -264,13 +314,14 @@ export function move(b, { x = 0, z = 0, action, speedLimit = Infinity }, intent,
     height = Math.min(height, f.p.y + Math.sqrt(Math.max(0.025, 0.89 ** 2 - dx * dx - dz * dz)))
   }
   if (b.pelvis) height = Math.min(height, b.pelvis.y + dt * 3.7)
-  b.pelvis = add(b.p, up, height)
+  b.pelvis = add(center, up, height)
   b.filtered = (b.filtered ?? v()).lerp(b.u, ease(26, dt))
   const tilt = add(b.lean, b.filtered, 0.019)
     .multiplyScalar(1 - b.reach * 0.8)
     .addScaledVector(b.dir, b.prone * 0.58 + b.reach * 0.296)
   tilt.z += -0.077 + wind * 0.12
-  if (stretch) tilt.add(stretch)
+  if (pose) tilt.lerp(pose.tilt.clone().addScaledVector(b.lean, 0.44), blend)
+  if (stretch) tilt.addScaledVector(stretch, 1 - blend * 0.82)
   const spine = tilt.clone().clampLength(0, 0.508)
   spine.y = Math.sqrt(0.518 ** 2 - spine.lengthSq())
   b.chest = add(b.pelvis, spine)
@@ -281,14 +332,21 @@ export function move(b, { x = 0, z = 0, action, speedLimit = Infinity }, intent,
   b.head = add(b.chest, spine, 0.28).add(v(0, 0.046, -0.045))
   b.free = add(b.left, v(-0.24 - 0.13 * wind, -0.25 + wind * 0.57, -0.32 + 0.32 * b.reach))
   b.free.addScaledVector(b.dir, -0.45 * b.reach)
+  if (pose) b.free.lerp(add(b.left, pose.free), blend)
   b.free = add(b.left, sub(b.free, b.left).clampLength(0, 0.66))
   b.free.y = Math.max(0.065, b.free.y)
   b.freeElbow = bend(b.left, b.free, v(-1, -1, 0.8), 0.316, 0.353)
   for (const f of b.feet) {
     f.hip = add(b.pelvis, hips, f.side * 0.103)
     const pole = v(f.side * 0.35, 0, -1).applyAxisAngle(up, -b.hipTurn)
+    if (pose && tPose.kind === 'forecourt' && tPose.plant) {
+      const toe = f.side > 0 ? tPose.plant : v(-0.96, 0, 0.25)
+      pole.lerp(toe, tPose.stride * blend)
+    }
     if (lunge || dive) pole.lerp(b.dir, b.reach + b.prone)
     f.knee = bend(f.hip, f.p, pole, 0.45, 0.45)
+    if (pose && tPose.kind === 'forecourt' && f.side < 0 && !f.planted && tPose.takeoff)
+      f.pitch = -0.45 * tPose.stride * blend
     f.toe = pole.normalize()
   }
   // Approximate segment mass fractions. The estimate is diagnostic,

@@ -485,7 +485,7 @@ for (const [name, key] of Object.entries({
   'Pause / step': 'P / .',
   'Slow motion': 'T',
   'Shuttle Cam / Player Cam / Broadcast': 'C',
-  'Side / Overhead / Baseline / Follow': 'K',
+  'Side / Overhead / Baseline / Follow / Footwork': 'K',
   'Depth guides': 'G',
   'Predicted flight path': 'Y',
   'Replay / return': 'V',
@@ -617,6 +617,15 @@ function hud(g) {
         tip = g.pad ? padHint : 'Soft swipe for touch · Angle to cross · Fast swipe to flick'
       }
     }
+    if (!s && ui.guide && !ui.shuffle && locked() && a) {
+      const drill = {
+        'Front left': 'Hold W + A for the backhand lunge',
+        'Rear corner': 'Hold S + D to turn and move behind the shuttle',
+        'Smash defense': 'Hold A for a low defensive step',
+        Defense: 'Hold A for a low defensive step',
+      }[preset.value]
+      if (drill) tip = drill + ' · Enter to feed'
+    }
     if (g.pad && s && !h && !result && slideBlocked(g.pad)) {
       title = 'Too early'
       tip = 'Pause the mouse, then slide again'
@@ -681,7 +690,9 @@ function hud(g) {
   }
   if (g.footwork?.goal && !result && !h && (!r || r.turn === 'you')) {
     const gap = b.p.distanceTo(g.footwork.goal)
-    stage += gap < 0.04 && b.u.length() < 0.15 ? ' · Feet set' : ' · Moving into position'
+    const planted = !b.technique || b.feet.every((f) => f.planted)
+    stage +=
+      gap < 0.04 && b.u.length() < 0.15 && planted ? ' · Feet set' : ' · Moving into position'
   }
   if (replay && !paused) {
     title = h ? h.kind : 'Replay'
@@ -737,6 +748,7 @@ function hud(g) {
       [
         '480 Hz   ' + Math.round(fps) + ' fps   #' + tick,
         ...(a ? ['Assist  ' + a.phase + '  ' + Math.round(a.stroke?.speed ?? 0) + ' px/s'] : []),
+        ...(b.technique ? [b.technique.kind + ' · ' + b.technique.phase] : []),
         'Target  ' + fmt(c.desired),
         'Head    ' + fmt(c.pose.center),
         'Face    ' + fmt(c.pose.n),
@@ -779,17 +791,19 @@ function frame(now) {
   const flight = ui.landing || ui.prediction ? flightGuide(state()) : null
   const landing = ui.landing ? flight?.landing : null
   const path = ui.prediction ? flight?.path : null
-  view.draw(state(), ui, elapsed, history, landing, path)
-  el('pad').hidden = !state().pad || !!activePanel
+  const studyingFeet = ui.cam === 'Footwork'
+  if (studyingFeet) view.draw(state(), { ...ui, depth: false }, elapsed, history)
+  else view.draw(state(), ui, elapsed, history, landing, path)
+  el('pad').hidden = !state().pad || !!activePanel || (studyingFeet && !!replay)
   if (!el('pad').hidden)
     drawPad(
       el('pad'),
       state(),
-      view.screen(state().b.p),
+      studyingFeet ? { x: innerWidth - 128, y: 80 } : view.screen(state().b.p),
       landing && view.screen(landing),
       ui.cam === 'Shuttle Cam' || ui.cam === 'Player Cam',
     )
-  const showDepth = ui.depth && !activePanel && ui.cam !== 'Side'
+  const showDepth = ui.depth && !activePanel && ui.cam !== 'Side' && !studyingFeet
   const depth = el('depth')
   depth.hidden = !showDepth
   // A wide, late clear can pass through the side inset on its way down.

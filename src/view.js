@@ -168,7 +168,9 @@ export function makeView(canvas) {
         socks(f.p, f.p.clone().lerp(f.knee, 0.33))
         shoe.position.copy(add(f.p, f.toe, 0.043))
         shoe.position.y -= 0.014
-        shoe.rotation.y = Math.atan2(f.toe.x, f.toe.z)
+        const pitch = f.pitch ?? 0
+        shoe.rotation.set(-pitch, Math.atan2(f.toe.x, f.toe.z), 0, 'YXZ')
+        shoe.position.y += 0.044 * Math.max(0, Math.sin(pitch))
         contact.position.set(shoe.position.x, 0.005, shoe.position.z)
         contact.rotation.z = shoe.rotation.y
         contact.material.opacity = clamp(0.48 - f.p.y, 0.04, 0.5)
@@ -239,7 +241,12 @@ export function makeView(canvas) {
       collar(b.shoulder, b.left)
       neck(b.chest, b.head)
       head.position.copy(b.head)
-      cap.position.copy(b.head).add(v(0, 0.046, 0.015))
+      const gaze = b.technique
+      const look = front.clone()
+      if (gaze) look.lerp(gaze.gaze, gaze.weight).normalize()
+      head.quaternion.setFromUnitVectors(front, look)
+      cap.quaternion.copy(head.quaternion)
+      cap.position.copy(b.head).add(v(0, 0.046, 0.015).applyQuaternion(head.quaternion))
       racket.position.copy(pose.grip)
       racket.quaternion.copy(pose.q)
     }
@@ -446,6 +453,12 @@ export function makeView(canvas) {
       target.set(b.p.x * 0.68 - 0.47, 1.16 + high * 1.3 + deep * 0.22, b.p.z - 2.4)
       fov = 56 + high * 6 + deep * 3
     } else base.z += lift * 1.26
+    if (ui.cam === 'Footwork') {
+      // Stay on the player's side of the tape, at a low three-quarter angle.
+      base.set(b.p.x + 3.45, 1.52, b.p.z - 1.68)
+      target.set(b.p.x, 1.14 + b.air * 0.67, b.p.z - 0.14)
+      fov = 39
+    }
     if (ui.cam === 'Side') {
       base.set(10.7, 3.35, 0)
       target.set(0, 1.8, 0)
@@ -504,8 +517,7 @@ function makePredictionLine(scene) {
       geometry.dispose()
       const size = T.MathUtils.ceilPowerOfTwo(count) * 2
       const indices = []
-      for (let i = 0; i < size - 2; i += 2)
-        indices.push(i, i + 1, i + 2, i + 2, i + 1, i + 3)
+      for (let i = 0; i < size - 2; i += 2) indices.push(i, i + 1, i + 2, i + 2, i + 1, i + 3)
       geometry.setIndex(indices)
       geometry.setAttribute('position', new T.BufferAttribute(new Float32Array(size * 3), 3))
       geometry.setAttribute('color', new T.BufferAttribute(new Float32Array(size * 4), 4))

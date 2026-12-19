@@ -7,6 +7,8 @@ export const feeds = {
   'Flat drive': [26, 9, 9, 1.62],
   'Net feed': [12, 21, 0, 1.25],
   'Rear corner': [39, 48, 12, 1.25],
+  'Front left': [12.4, 26, -19, 1.25],
+  'Smash defense': [32, -11, -10, 2.85],
   Defense: [29, -3, -6, 2.7],
   Backhand: [23, 12, -5.8, 1.6],
 }

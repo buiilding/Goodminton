@@ -1,4 +1,5 @@
 import { acceleration, deceleration, runSpeed } from './body.js'
+import { readFlight } from './technique.js'
 import { predictFlight } from './landing.js'
 import { dt, ramp, sub, v } from './math.js'
 
@@ -34,6 +35,15 @@ function stance(g, direction) {
   const path = predictFlight(s, params.L, g.tick - 1)
   const floor = path.at(-1)?.p
   if (!floor) return null
+  const pattern =
+    g.assist &&
+    (g.release === b.technique?.release
+      ? b.technique.kind
+      : readFlight(
+          path.map((s) => s.p),
+          b,
+          6 * dt,
+        ))
   const towardLanding = toward(direction, floor.x - b.p.x, floor.z - b.p.z)
   let best = Infinity
   let aligned = Infinity
@@ -42,12 +52,17 @@ function stance(g, direction) {
     if (p.z < 0.08 || p.y < 0.35 || p.y > 2.5 || Math.abs(p.x) > 3.5 || p.z > 7.2) continue
     const high = ramp(1.55, 2.1, p.y)
     const backhand = ramp(-0.15, -0.55, p.x - b.p.x) * (1 - high)
-    const side = 0.32 - 0.68 * backhand
-    const target = v(p.x - side, 0, p.z + 0.4 - 0.1 * high)
+    // Leave room ahead for a right-foot backhand lunge, and out to
+    // the side for a compact block. The shoulder advances over the plant.
+    const net = pattern === 'forecourt'
+    const block = pattern === 'defense'
+    const side = net ? -0.72 : block ? Math.sign(p.x - b.p.x) * 0.48 : 0.32 - 0.68 * backhand
+    const target = v(p.x - side, 0, p.z + (net ? 1.18 : block ? 0.51 : 0.4 - 0.1 * high))
     const delta = sub(target, b.p)
     const time = (tick - g.tick + 1) * dt
     const late = Math.max(0, travelTime(b, delta) + 0.09 - time)
-    const cost = (p.y - 2.14) ** 2 + 0.09 * delta.lengthSq() + 12 * late ** 2
+    const cost =
+      (p.y - (net ? 1.12 : block ? 0.93 : 2.14)) ** 2 + 0.09 * delta.lengthSq() + 12 * late ** 2
     best = Math.min(best, cost)
     if (cost >= aligned) continue
     const direct = toward(direction, delta.x, delta.z)
@@ -102,6 +117,13 @@ export function assistMovement(g, input) {
   // the correction while the original keys are still held.
   if (distance < 0.01) return { ...input, x: 0, z: 0 }
   // v² = 2ad, reserving some braking capacity for lateral corrections.
-  const speedLimit = Math.min(Math.sqrt(2 * deceleration * 0.88 * distance), 18 * distance)
+  // An early rear approach can use a measured chassé and leave time
+  // for adjustment. A late approach needs the full available acceleration.
+  const spare = (plan.meet - g.tick) * dt - travelTime(b, delta)
+  const pace =
+    b.technique?.kind === 'overhead' && b.technique.release === release
+      ? 5.15 - 2.55 * ramp(0.22, 0.73, spare)
+      : Infinity
+  const speedLimit = Math.min(pace, Math.sqrt(2 * deceleration * 0.88 * distance), 18 * distance)
   return { ...input, x: delta.x, z: delta.z, speedLimit }
 }

@@ -1,7 +1,7 @@
 import { v, clamp, ramp, dt, ease } from './math.js'
 
 export const playViews = ['Shuttle Cam', 'Player Cam', 'Broadcast']
-export const studyViews = ['Side', 'Overhead', 'Baseline', 'Follow']
+export const studyViews = ['Side', 'Overhead', 'Baseline', 'Follow', 'Footwork']
 export const cycleView = (active, views) => views[(views.indexOf(active) + 1) % views.length]
 
 const maxYaw = (82 * Math.PI) / 180

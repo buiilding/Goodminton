@@ -24,6 +24,10 @@ try {
     y = 450
   const pad = page.locator('#pad')
   assert.ok(await pad.isVisible())
+  // Use a fixed reference for displacement. Shuttle Cam follows the feet.
+  await page.keyboard.press('c')
+  await page.keyboard.press('c')
+  await page.clock.runFor(32)
   const initial = await pad.boundingBox()
   await page.keyboard.down('a')
   await page.clock.runFor(800)
@@ -36,6 +40,7 @@ try {
   await page.clock.runFor(320)
   await page.keyboard.up('d')
   assert.ok((await pad.boundingBox()).x > initial.x + 20)
+  await page.keyboard.press('c')
   async function slide(direction) {
     for (let i = 0; i < 6; i++) {
       x += direction * 25

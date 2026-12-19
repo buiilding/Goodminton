@@ -172,7 +172,8 @@ export function padPose(g, point, age, face) {
   radius.normalize()
   const handTravel = 0.14 - 0.04 * low
   const rate = velocity / (spec.head + handTravel)
-  const phase = clamp(age, -0.075, 0.075)
+  const block = a.pattern === 'defense'
+  const phase = clamp(age, block ? -0.038 : -0.075, block ? 0.046 : 0.075)
   const angle = clamp(rate * phase, -1.48, 1.48)
   const sin = Math.sin(angle),
     cos = Math.cos(angle)
@@ -180,7 +181,7 @@ export function padPose(g, point, age, face) {
   const normal = add(n.clone().multiplyScalar(cos), radius, -sin)
   const hand = add(point, radius, -spec.head).addScaledVector(n, handTravel * sin - cork)
   const withdrawal = (1 - ramp(-0.122, -0.056, age) + ramp(0.07, 0.21, age)) * low
-  hand.y -= withdrawal * 0.2
+  hand.y -= withdrawal * (block ? 0.055 : 0.2)
   hand.x += withdrawal * 0.205
   return { axis, normal, hand }
 }

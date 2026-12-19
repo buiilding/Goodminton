@@ -2,6 +2,7 @@ import { centerPad, movePad, updateAim, padPose } from './courtPad.js'
 import { v, sub, add, clamp, ramp, dt, ease } from './math.js'
 import { translate } from './flight.js'
 import { netWeight, netPose } from './net.js'
+import { readFlight, coordinate, carryRacket } from './technique.js'
 import { move } from './body.js'
 import { swing, spec } from './arm.js'
 
@@ -34,15 +35,17 @@ function forecast(g, time) {
     a.path.push(f.p.clone())
     translate(f, sample, params.L)
   }
+  a.pattern = readFlight(a.path, g.b, sample)
 }
 // Prefer a high interception slightly in front of the racket shoulder.
 // This is an arm request only. The player may be metres out of reach.
-function plan(a, b, pad) {
+function plan({ assist: a, b, pad, footwork, release }) {
   let best = Infinity
   const height = b.shoulder.y + 0.73
-  // The opponent's footwork planner has already chosen a time along this path.
+  // Use the same contact clock as a committed approach, including late pickups.
+  const meet = a.pattern && footwork?.goal ? (footwork.meet - release) * dt : a.meet
   const chosen =
-    a.meet == null ? null : clamp(Math.round((a.meet - a.start) / sample), 0, a.path.length - 1)
+    meet == null ? null : clamp(Math.round((meet - a.start) / sample), 0, a.path.length - 1)
   const end = chosen == null ? a.path.length : chosen + 1
   for (let i = chosen ?? 0; i < end; i++) {
     const p = a.path[i]
@@ -175,14 +178,15 @@ export function prepare(g, input) {
   if (incoming && !a.stroke) {
     if (input.feed || a.drag !== params.L || a.net !== s.net) {
       forecast(g, time)
-      plan(a, b, g.pad)
-    } else if (g.tick % 8 === 0 && time < a.cue - 0.12) plan(a, b, g.pad)
+      plan(g)
+    } else if (g.tick % 8 === 0 && (time < a.cue - 0.12 || (a.pattern && g.footwork?.goal))) plan(g)
   }
   let motion = v()
   if (g.pad) {
     if (movePad(g, input, time, incoming)) a.stroke = startStroke(a, time, v(), dt, true)
     updateAim(g, time, input)
   } else motion = gesture(a, input, params.sensitivity, incoming, time)
+  coordinate(g, time, incoming)
   const ready =
     incoming && (!g.pad || g.pull === null) && time > a.cue - 0.68 && time < a.cue + 0.24
   const stroke = a.stroke,
@@ -193,12 +197,14 @@ export function prepare(g, input) {
     a.trim.copy(c.target).sub(neutral).multiplyScalar(0.075).clampLength(0, 0.065)
   }
   goal.limit = stroke && time - stroke.start < stroke.lead + 0.095 ? null : 10
+  if (stroke && a.pattern && time - stroke.start < stroke.lead - 0.09) goal.limit = 20
   if (!ready && !stroke) {
     if (a.phase !== 'ready') c.target.copy(neutral)
     a.phase = 'ready'
     a.stretch.lerp(v(), ease(14, dt))
     goal.axis = goal.hand = goal.normal = null
     move(b, input, c.arm, a.stretch)
+    if (incoming && a.pattern && g.pull == null) carryRacket(b, goal)
     swing(c, b, g.pad ? {} : input, params, false, goal)
     return
   }
@@ -231,6 +237,10 @@ function requestPose(g, age, input) {
     .clampLength(0, 0.19)
   a.stretch.lerp(reach, ease(20, dt))
   move(b, input, c.arm, a.stretch)
+  if (!stroke && a.pattern) {
+    carryRacket(b, goal)
+    return
+  }
   if (g.pad && stroke) {
     Object.assign(goal, padPose(g, point, age - drive, a.face))
     return

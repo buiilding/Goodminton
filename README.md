@@ -46,6 +46,20 @@ Hold WASD in the general direction of the return. For a deep right shot, try **D
 
 No direction means no chase. A wrong direction still moves you normally. Speed, stopping distance, jumps and landing limits still apply, so a late start can leave you short. You choose when and where to swing.
 
+## Practice three movement patterns
+
+Select **Court pad** with movement assist on. Choose a drill, click the court and press **R** to start at base. Press **Enter** and immediately hold the direction below. Tap **X** in the timing band. To compare early and late starts, reset with **R** and delay just the direction keys.
+
+| Drill | Keys | What to watch |
+| --- | --- | --- |
+| Rear corner | S + D | The player turns sideways during the approach, loads the right leg and opens the hips before the shoulders. Space still controls jumping. |
+| Front left | W + A | The right foot steps across and lands heel first. The left arm opens behind the trunk for balance. E still requests a separate, forceful lunge. |
+| Smash defense | A | Tap Shift as the feed starts for a split step. Look for a wide landing, a low lateral push and a compact block. |
+
+Use **T** for slow motion and **V** to replay. From a play camera press **K** five times for **Footwork**, a close view of the whole body with flight guides hidden. In replay this view hides the pad too. Press **C** to return to Shuttle Cam.
+
+Court pad and Assisted swing select these preparations from the actual flight and starting position, including in rallies. With **J** off you control your own braking. Manual swing retains free racket control. A late start can leave you reaching or missing. Change direction after contact to recover across the court.
+
 ## Assisted and manual swings
 
 Press **B** to switch to **Assisted swing**. Start with **High lift** and stay at base.
@@ -63,7 +77,7 @@ Press **B** or use the swing menu to switch modes and reset the drill. In **Manu
 
 The default **Shuttle Cam** orbits around your feet to line up the shuttle above you. Wide shots can bring the view almost side-on. The camera looks up on lifts, keeps the field of view fixed for your window size and steadies near contact. It backs up if a high clear or a missed shot needs more room. Use **C** to switch to **Player Cam** for a fixed angle behind your shoulder, then **Broadcast** for a fixed view of the court. One more press returns to Shuttle Cam. The camera only changes your view. W always moves toward the net and the top of the pad always aims deep.
 
-Use **K** to cycle through Side, Overhead, Baseline and Follow during play or replay. **C** returns from those views to Shuttle Cam. Pause with **P** to compare views at the same instant.
+Use **K** to cycle through Side, Overhead, Baseline, Follow and Footwork during play or replay. **C** returns from those views to Shuttle Cam. Pause with **P** to compare views at the same instant.
 
 ## Reading depth
 
@@ -92,7 +106,7 @@ The wrist motion changes continuously with contact height and distance from the 
 - **Backhand**. The shuttle approaches on the left. Try an up-right gesture. The grip changes continuously across your torso.
 - **Rear corner**. Get behind the flight yourself. Step back and right, then compare a standing overhead with a jumping one.
 - **Defense**. This fast feed lands to your left. Prepare early. Try a quiet block first.
-- **Custom**. Change speed, elevation, azimuth or release height in the feed settings. Some settings will feed into the tape or completely out of reach. Auto feed waits for landing and the selected interval. Shuffle draws from the six standard releases.
+- **Custom**. Change speed, elevation, azimuth or release height in the feed settings. Some settings will feed into the tape or completely out of reach. Auto feed waits for landing and the selected interval. Shuffle draws from the eight standard releases.
 
 ## Controls
 
@@ -115,7 +129,7 @@ The wrist motion changes continuously with contact height and distance from the 
 | Y | Toggle predicted flight path |
 | G | Toggle depth guides (also switches shoulder framing in Follow) |
 | C | Shuttle Cam, Player Cam and Broadcast |
-| K | Side, Overhead, Baseline and Follow |
+| K | Side, Overhead, Baseline, Follow and Footwork |
 | V | Replay the last point, feed or recent free swing. Press again to return to the paused live state |
 | Backquote | Analysis panel. Close with × to keep overlays, uncheck them to hide |
 
