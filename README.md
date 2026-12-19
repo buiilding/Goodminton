@@ -53,7 +53,7 @@ Press **B** or use the swing menu to switch modes and reset the drill. In **Manu
 
 ## Cameras
 
-The default **Shuttle Cam** tracks the flight from behind the player. It pulls back on high clears, tilts down on short shots and steadies near contact. Use **C** to switch to **Player Cam** for a fixed angle behind your shoulder, then **Broadcast** for a fixed view of the court. One more press returns to Shuttle Cam. The camera only changes your view. W always moves toward the net and the top of the pad always aims deep.
+The default **Shuttle Cam** orbits around your feet to line up the shuttle above you. Wide shots can bring the view almost side-on. The camera looks up on lifts, keeps the field of view fixed for your window size and steadies near contact. It backs up if a high clear or a missed shot needs more room. Use **C** to switch to **Player Cam** for a fixed angle behind your shoulder, then **Broadcast** for a fixed view of the court. One more press returns to Shuttle Cam. The camera only changes your view. W always moves toward the net and the top of the pad always aims deep.
 
 Use **K** to cycle through Side, Overhead, Baseline and Follow during play or replay. **C** returns from those views to Shuttle Cam. Pause with **P** to compare views at the same instant.
 

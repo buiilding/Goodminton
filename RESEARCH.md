@@ -12,7 +12,11 @@ Only the receiving racket on its own side can play the next shot. Scoring uses t
 
 ## Camera experiment
 
-Shuttle Cam follows the player’s horizontal position and orbits toward the shuttle. The initial camera distance is 4.1 m with a right shoulder offset, 2.4 m height and 60° vertical field of view on desktop. The flight can add up to 7° of field of view. The yaw stays within 40° of the court axis. View damping uses simulation time with a 120 ms time constant, while foot tracking uses 50 ms. The orbit slows during preparation and holds for about the final 200 ms before a reachable planned contact. Manual mode estimates proximity from the shuttle and body positions instead. These are tuning choices for a first playtest.
+Shuttle Cam takes inspiration from the [Rocket League Car Cam and Ball Cam comparison](https://www.techoverwrite.com/rocket-league-hard-gameplay-tips/) and the [airborne gameplay frame](https://www.pcgames.de/screenshots/1280x/2015/07/Rocket_League_Test_18-pc-games.jpg). The images show a low player position and a view aligned with the ball even when the vehicle faces elsewhere. The following geometry and damping are our own tuning choices. Still frames cannot establish the original tracking algorithm.
+
+The camera orbits a smoothed point at the feet on a 4.5 m radius with a 25 cm shoulder offset. At desktop proportions the vertical field of view stays at 66°. The lens points above the feet so they normally sit 78% down the frame. On lifts the camera lowers around that pivot and pitches up. The radius grows only to fit high or wide flights. A low shuttle behind the player can tilt the view down farther. The horizontal orbit eases toward the shuttle bearing, softens inside arm’s reach and stops at 82° either side of the court axis to avoid reversing the court on misses.
+
+The orbit uses a 95 ms time constant, with 50 ms for following the feet and 45 ms for extending the radius. Rotation slows during preparation and holds for about the final 200 ms before a reachable planned contact. Manual mode estimates proximity from the shuttle and body positions. Camera motion uses simulation time and leaves the court-relative controls unchanged.
 
 Compare a rear clear, a net pickup and a flat drive in the three play views. Check for disorientation when changing direction and whether the view settles early enough for a precise swing. The projection tests cover standard feeds at 1280 × 800 proportions. They cannot establish whether movement feels natural or whether the racket briefly obscures the shuttle.
 

@@ -4,7 +4,10 @@ export const playViews = ['Shuttle Cam', 'Player Cam', 'Broadcast']
 export const studyViews = ['Side', 'Overhead', 'Baseline', 'Follow']
 export const cycleView = (active, views) => views[(views.indexOf(active) + 1) % views.length]
 
-const maxYaw = (40 * Math.PI) / 180
+const maxYaw = (82 * Math.PI) / 180
+const radius = 4.5
+const restElevation = 0.53
+const minElevation = 0.11
 
 // Slow the orbit into contact. In manual mode use the approaching shuttle's
 // distance to the hitting area, without needing a planned stroke.
@@ -27,11 +30,24 @@ function trackingRate(g) {
   return ramp(0.95, 2.25, distance)
 }
 
-// A level, court-relative orbit. Translate with the feet even when the
-// shuttle crosses directly overhead and rotation is held steady.
+// A fixed angle from the foot ray keeps the player low in the frame as
+// the camera comes down to look up. Only extend the orbit when a high
+// clear or a late miss would otherwise run out of room on screen.
+function framingRadius(along, across, height, elevation, anchor, tanHalf, aspect) {
+  const span = anchor + Math.atan(0.73 * tanHalf)
+  const top = span - elevation
+  const pitch = elevation - anchor
+  const depth = along * Math.cos(pitch) - height * Math.sin(pitch)
+  return Math.max(
+    radius,
+    (height * Math.cos(top) - along * Math.sin(top)) / Math.sin(span),
+    (Math.abs(across) / (0.8 * tanHalf * aspect) - depth) / Math.cos(anchor),
+  )
+}
+
 export function makeChaseCamera() {
   const base = v()
-  let previous, tick, mode, yaw, pitch, pull
+  let previous, tick, mode, yaw, elevation, distance, side, dip
   return (camera, g, view, switched = false) => {
     const { b, s } = g
     const reset = switched || previous !== g || mode !== view || tick > g.tick
@@ -42,47 +58,63 @@ export function makeChaseCamera() {
     base.lerp(b.p, reset ? 1 : ease(20, elapsed))
 
     const track = view === 'Shuttle Cam'
+    camera.fov = (track ? 66 : 60) + clamp(1.26 - camera.aspect, 0, 0.6) * 34
+    const tanHalf = Math.tan((camera.fov * Math.PI) / 360)
+    const anchor = Math.atan(0.56 * tanHalf)
+    const shoulder = track ? 0.25 : 0.65 - clamp(base.x * 0.14, -0.36, 0.36)
     const active = track && s && (!s.down || (g.tick - g.finish) * dt < 0.35)
-    // Keep the racket shoulder clear of the center line. Look partway
-    // across court on wide runs so the net remains a directional reference.
-    const home = track ? -Math.atan2(1.5 + 0.52 * base.x, 4.25 + base.z) : -0.18
-    let heading = home,
-      extra = 0,
-      tilt = 0.238
+    const rate = active ? trackingRate(g) : 1
+    const gain = reset ? 1 : ease(rate / 0.095, elapsed)
+    const dx = active ? s.p.x - base.x : 0
+    const forward = active ? base.z - s.p.z : 0
+    const home = -Math.atan2(0.4 + base.x, 4.25 + base.z)
+    let heading = track ? home : -0.18
     if (active) {
-      const dx = s.p.x - base.x
-      const forward = base.z - s.p.z
-      // A positive depth floor prevents a 180 degree turn on a late clear.
-      heading = clamp(home + 0.74 * Math.atan2(dx, 3.2 + Math.max(0, forward)), -maxYaw, maxYaw)
-      const along = Math.sin(heading) * dx + Math.cos(heading) * forward
-      const height = s.p.y + clamp(s.u.y * 0.145, 0, 1.65)
-      // Back away before high shots reach the player. Keep a little extra
-      // room if the shuttle goes past the shoulder on a missed return.
-      const lift = clamp((height - 2.4 - 0.165 * (4.1 + along)) / 0.93, 0, 5)
-      extra = Math.max(lift, clamp(-along - 0.65, 0, 5))
-      tilt +=
-        0.055 * ramp(1.85, 0.35, s.p.y) -
-        0.04 * lift +
-        0.13 * ramp(1, 4, -along) * ramp(3, 0, s.p.y)
-      tilt += 0.04 * ramp(2.5, 1.5, s.p.y) * ramp(4, 1.5, base.z)
+      // Cushion the bearing directly overhead. On a miss, keep turning
+      // toward one sideline even if the shuttle crosses behind the body.
+      if (reset || forward >= 0 || !side) side = Math.sign(dx || home) || 1
+      const rear = ramp(0.25, 2.1, -forward)
+      const bearing = Math.atan2(dx, Math.max(0.22, forward))
+      const weight = ramp(0.35, 1.55, Math.hypot(dx, Math.max(0, forward)))
+      const aim = home + weight * (bearing - 0.05 - home)
+      heading = clamp(aim + rear * (side * maxYaw - aim), -maxYaw, maxYaw)
     }
-
-    const gain = reset ? 1 : ease((track ? trackingRate(g) : 1) / 0.12, elapsed)
-    yaw = reset ? heading : yaw + clamp((heading - yaw) * gain, -1.65 * elapsed, 1.65 * elapsed)
-    pitch = reset ? tilt : pitch + clamp((tilt - pitch) * gain, -0.85 * elapsed, 0.85 * elapsed)
-    pull = reset ? extra : pull + (extra - pull) * gain
-
-    const distance = 4.1 + pull
-    const shoulder = 0.65 - clamp(base.x * 0.14, -0.36, 0.36)
+    yaw = reset ? heading : yaw + clamp((heading - yaw) * gain, -2.7 * elapsed, 2.7 * elapsed)
     const sin = Math.sin(yaw),
       cos = Math.cos(yaw)
+    const along = sin * dx + cos * forward
+    let angle = restElevation
+    let range = radius
+    if (active) {
+      const across = cos * dx - sin * forward - shoulder
+      // Lead the rising shuttle by about one damping time. Keep the
+      // ground in view for low shots and let the lens turn up on lifts.
+      const height = s.p.y + clamp(s.u.y * 0.1, 0, 1.2)
+      const rise = Math.atan2(height - 1.7, radius + Math.max(0, along))
+      angle += 0.08 * ramp(1.6, 0.3, height)
+      angle += (minElevation - angle) * ramp(0.02, 0.62, rise)
+      range = framingRadius(along, across, height, angle, anchor, tanHalf, camera.aspect)
+    }
+    elevation = reset
+      ? angle
+      : elevation + clamp((angle - elevation) * gain, -1.8 * elapsed, 1.8 * elapsed)
+    const expansion = range > distance ? ease(rate / 0.045, elapsed) : gain
+    distance = reset ? range : distance + (range - distance) * expansion
+    const behind = track ? distance * Math.cos(elevation) : 4.1
     camera.position.set(
-      base.x + cos * shoulder - sin * distance,
-      2.4 + 0.38 * pull,
-      base.z + sin * shoulder + cos * distance,
+      base.x + cos * shoulder - sin * behind,
+      track ? distance * Math.sin(elevation) : 2.4,
+      base.z + sin * shoulder + cos * behind,
     )
-    camera.rotation.set(-pitch, -yaw, 0, 'YXZ')
-    camera.fov = 60 + Math.min(7, 2.5 * pull) + clamp(1.26 - camera.aspect, 0, 0.6) * 34
+    const pitch = track ? anchor - elevation : -0.238
+    let correction = 0
+    if (active && along < 0) {
+      // When the player overruns a low shot, make space below their shoes.
+      const down = Math.atan2(camera.position.y - s.p.y, behind + along)
+      correction = Math.max(0, pitch + down - Math.atan(0.8 * tanHalf))
+    }
+    dip = reset ? correction : Math.max(correction, dip * (1 - gain))
+    camera.rotation.set(pitch - dip, -yaw, 0, 'YXZ')
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
   }

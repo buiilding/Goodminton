@@ -4,7 +4,7 @@ import { PerspectiveCamera } from 'three'
 import { makeChaseCamera } from '../src/camera.js'
 import { create, step } from '../src/sim.js'
 import { feeds } from '../src/feeds.js'
-import { dt } from '../src/math.js'
+import { dt, v } from '../src/math.js'
 
 function setup(params = { courtPad: true }) {
   const g = create(params)
@@ -15,9 +15,13 @@ function setup(params = { courtPad: true }) {
 }
 
 test('the shuttle and feet fit in the view during practice, even on an overhead miss', () => {
-  for (const [name, feed] of [...Object.entries(feeds), ['overhead miss', feeds['Rear corner']]]) {
+  for (const [name, feed] of [
+    ...Object.entries(feeds),
+    ['overhead miss', feeds['Rear corner']],
+    ['central miss', [39, 48, 0, 1.25]],
+  ]) {
     const { g, cam, update } = setup()
-    if (name === 'overhead miss') {
+    if (name.endsWith('miss')) {
       g.b.p.z = 1.2
       update(cam, g, 'Shuttle Cam', true)
     }
@@ -29,7 +33,7 @@ test('the shuttle and feet fit in the view during practice, even on an overhead 
         feet = g.b.p.clone().project(cam)
       assert.ok(Math.abs(p.x) < 0.94 && Math.abs(p.y) < 0.84 && Math.abs(p.z) < 1, name)
       assert.ok(Math.abs(feet.x) < 0.7 && Math.abs(feet.y) < 0.74, name)
-      assert.ok(Math.abs(cam.rotation.y) <= (40 * Math.PI) / 180)
+      assert.ok(Math.abs(cam.rotation.y) <= (82 * Math.PI) / 180)
       assert.equal(cam.rotation.z, 0)
     }
   }
@@ -81,4 +85,57 @@ test('player view maintains its angle and switching views while paused leaves th
   update(cam, g, 'Player Cam')
   assert.ok(fixed.equals(cam.matrixWorld))
   assert.equal(g.tick, 400)
+})
+
+test('a normal lift turns the lens up while keeping player scale and a fixed field of view', () => {
+  const { g, cam, update } = setup()
+  const radius = cam.position.distanceTo(g.b.p)
+  const fov = cam.fov
+  let highestPitch = cam.rotation.x
+  for (let i = 0; i < 800; i++) {
+    step(g, i ? {} : { feed: true })
+    if (g.tick % 8) continue
+    update(cam, g, 'Shuttle Cam')
+    assert.equal(cam.fov, fov)
+    assert.ok(Math.abs(cam.position.distanceTo(g.b.p) - radius) < 0.01)
+    const feet = g.b.p.clone().project(cam)
+    const head = g.b.p.clone().add(v(0, 1.8, 0)).project(cam)
+    const fraction = (head.y - feet.y) / 2
+    assert.ok(fraction > 0.31 && fraction < 0.34)
+    assert.ok(Math.abs(feet.x) < 0.08 && Math.abs(feet.y + 0.56) < 0.01)
+    highestPitch = Math.max(highestPitch, cam.rotation.x)
+  }
+  assert.ok(highestPitch > 0.09)
+})
+
+test('wide lifts turn toward either sideline and line up the shuttle above the player', () => {
+  for (const side of [-1, 1]) {
+    const { g, cam, update } = setup()
+    for (let i = 0; i < 480; i++) {
+      step(g, i ? {} : { feed: [39, 48, side * 12, 1.25] })
+      if (g.tick % 8) continue
+      const yaw = cam.rotation.y
+      update(cam, g, 'Shuttle Cam')
+      assert.ok(Math.abs(cam.rotation.y - yaw) <= 2.7 * 8 * dt + 1e-9)
+    }
+    assert.ok(-side * cam.rotation.y > Math.PI / 3)
+    const shuttle = g.s.p.clone().project(cam)
+    const player = g.b.p.clone().project(cam)
+    assert.ok(Math.abs(shuttle.x - player.x) < 0.12)
+    assert.ok(shuttle.y > player.y)
+  }
+})
+
+test('overrunning a shot keeps the shuttle in frame while the player moves toward the net', () => {
+  for (const feed of Object.values(feeds)) {
+    const { g, cam, update } = setup()
+    for (let i = 0; !g.result && i < 1400; i++) {
+      step(g, { z: i < 600 ? -1 : 0, feed: i ? undefined : feed })
+      if (g.tick % 8) continue
+      update(cam, g, 'Shuttle Cam')
+      const p = g.s.p.clone().project(cam)
+      assert.ok(Math.abs(p.x) < 0.94 && Math.abs(p.y) < 0.84 && Math.abs(p.z) < 1)
+      assert.ok(Math.abs(g.b.p.clone().project(cam).y) < 0.74)
+    }
+  }
 })
