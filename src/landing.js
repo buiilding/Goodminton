@@ -3,7 +3,7 @@ import { dt, v } from './math.js'
 
 // Advance an untouched shuttle through the same fixed steps as the live one.
 // Rotation does not feed back into translation in the current flight model.
-function predictFlight(s, drag, tick) {
+export function predictFlight(s, drag, tick) {
   const f = launch(s.p, s.u)
   const p = v(),
     u = v()

@@ -12,6 +12,7 @@ import { createAssist, prepare } from './assist.js'
 import { sub, dt } from './math.js'
 import { controller, swing, react, spec } from './arm.js'
 import { player, move } from './body.js'
+import { assistMovement } from './movement.js'
 import { flight, boundary, bounce, floorResult } from './flight.js'
 import { sweep, strike } from './impact.js'
 import { feed, feeds } from './feeds.js'
@@ -61,6 +62,7 @@ export function step(g, input = {}) {
     prev = c.pose
   const cpuPrev = g.cpu?.c.pose
   if (r) playOpponent(g)
+  if (input.moveAssist || g.footwork) input = assistMovement(g, input)
   if (g.assist)
     prepare(g, r && r.turn === 'you' && g.release === g.tick ? { ...input, feed: true } : input)
   else {

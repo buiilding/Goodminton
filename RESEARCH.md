@@ -10,6 +10,16 @@ This is a deterministic opponent with perfect information about launch, drag and
 
 Only the receiving racket on its own side can play the next shot. Scoring uses the first ground contact, singles lines and net crossing. There is no simulation of double hits, player faults, service boxes or match progression. Each point starts with the CPU serving. The practice machine uses a separate launch path.
 
+## Directional movement assist
+
+With movement assist enabled, a held WASD direction requests help on the incoming flight. The planner samples the same court and shuttle physics as the predicted path. For each playable height it offsets the feet behind the cork with room for the racket, estimates travel time with acceleration and braking, and weighs contact height, running distance and lateness. A low left pickup can use a backhand stance. These offsets and cost weights are heuristics for the current right-handed athlete.
+
+The direction check allows 70° either side of the requested heading. It considers the stance, the projected contact and the landing circle. Aiming toward the flight can brake the player in place when the stance is within 35 cm and lies behind the requested direction. A nearby alternative contact can qualify if its cost is within 0.32 of the best. These tolerances are gameplay choices.
+
+The planner checks every 50 ms for a newly viable stance or a delayed run. It keeps a stable target once the feet settle or the swing starts. Steering and braking run every physics tick, including small corrections after overshooting. A speed limit based on remaining stopping distance reserves 12% of braking capacity for corrections. The solver still applies normal forces, momentum and ground contact. The planner approximates travel along one axis and cannot guarantee arrival, especially during a reversal or after a jump. Movement assistance never triggers a swing.
+
+The input tape records the assist flag with the direction. A checkpoint keeps the chosen stance. Older inputs without that flag retain manual movement. The browser comparison in `scripts/movement.js` repeats the same deep left feed and A + S input with the setting on and off.
+
 ## Camera experiment
 
 Shuttle Cam takes inspiration from the [Rocket League Car Cam and Ball Cam comparison](https://www.techoverwrite.com/rocket-league-hard-gameplay-tips/) and the [airborne gameplay frame](https://www.pcgames.de/screenshots/1280x/2015/07/Rocket_League_Test_18-pc-games.jpg). The images show a low player position and a view aligned with the ball even when the vehicle faces elsewhere. The following geometry and damping are our own tuning choices. Still frames cannot establish the original tracking algorithm.

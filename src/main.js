@@ -61,6 +61,7 @@ const ui = {
   guide: true,
   landing: true,
   prediction: true,
+  moveAssist: true,
   depth: true,
 }
 const model = { ...defaults }
@@ -197,6 +198,7 @@ function tick(remaining = 1) {
       z = Number(keys.has('KeyS')) - Number(keys.has('KeyW'))
     if (x) input.x = x
     if (z) input.z = z
+    if (ui.moveAssist && (x || z)) input.moveAssist = true
     const [left, right] = g.b.feet
     const leftDown = left.planted
     const rightDown = right.planted
@@ -269,6 +271,9 @@ function command(code) {
       break
     case 'KeyT':
       rate = rate === 1 ? 0.5 : rate === 0.5 ? 0.25 : 1
+      break
+    case 'KeyJ':
+      ui.moveAssist = el('moveAssist').checked = !ui.moveAssist
       break
     case 'KeyY':
       ui.prediction = el('prediction').checked = !ui.prediction
@@ -449,7 +454,7 @@ function ranges() {
   slider('modelRanges', 'Restitution', '', 0.45, 0.94, 0.01, model.cor, parameter('cor'))
   slider('modelRanges', 'Drag length', ' m', 3.6, 5.6, 0.05, model.L, parameter('L'))
 }
-for (const id of ['debug', 'paths', 'auto', 'shuffle', 'guide', 'landing', 'prediction'])
+for (const id of ['debug', 'paths', 'auto', 'shuffle', 'guide', 'landing', 'prediction', 'moveAssist'])
   el(id).onchange = (e) => (ui[id] = e.target.checked)
 el('restore').onclick = () => {
   if (!live.rally) preset.value = 'High lift'
@@ -461,11 +466,13 @@ el('restore').onclick = () => {
   ui.guide = el('guide').checked = true
   ui.landing = el('landing').checked = true
   ui.prediction = el('prediction').checked = true
+  ui.moveAssist = el('moveAssist').checked = true
   ranges()
 }
 ranges()
 for (const [name, key] of Object.entries({
   Move: 'W A S D',
+  'Movement assist': 'J',
   Jump: 'Space',
   'Split step': 'Shift',
   Lunge: 'E',
@@ -671,6 +678,10 @@ function hud(g) {
       title = 'Your return'
       tip = 'Prepare with the mouse · WASD to move'
     }
+  }
+  if (g.footwork?.goal && !result && !h && (!r || r.turn === 'you')) {
+    const gap = b.p.distanceTo(g.footwork.goal)
+    stage += gap < 0.04 && b.u.length() < 0.15 ? ' · Feet set' : ' · Moving into position'
   }
   if (replay && !paused) {
     title = h ? h.kind : 'Replay'

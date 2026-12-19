@@ -38,6 +38,14 @@ A **very early** slide leaves the dot in place and shows **Too early**. Stop mov
 
 The browser supplies relative mouse movement. A slide from center to the upper right takes about 150 units right and 115 up at default sensitivity. The cursor stops at the edges. Press **Z** to clear an aim before swinging.
 
+## Movement assist
+
+Movement assist starts on. Press **J** or open **F → Movement assist** to toggle it separately from the swing mode.
+
+Hold WASD in the general direction of the return. For a deep right shot, try **D**, **S** or **S + D**. All eight directions accept nearby inputs. You can follow the shuttle or its landing circle. The player steers toward a hitting stance and brakes automatically. If you’re already in reach the player may stay put. Keep holding through the swing. **Feet set** means the player has stopped near the planned stance. Release early to brake where you are or change direction to take over. After contact, change keys to recover toward base.
+
+No direction means no chase. A wrong direction still moves you normally. Speed, stopping distance, jumps and landing limits still apply, so a late start can leave you short. You choose when and where to swing.
+
 ## Assisted and manual swings
 
 Press **B** to switch to **Assisted swing**. Start with **High lift** and stay at base.
@@ -95,6 +103,7 @@ The wrist motion changes continuously with contact height and distance from the 
 | Left / right mouse | Hold to close / open the face in Court pad and Assisted swing |
 | B | Change swing mode and reset the drill |
 | W A S D | Move relative to the court, including diagonals |
+| J | Toggle movement assist |
 | Shift | Split step. Aim the next push near landing, about 180 ms later |
 | Space | Jump. Direction at takeoff contributes horizontal velocity |
 | E / Q | Lunge / dive with the movement keys, forward by default |

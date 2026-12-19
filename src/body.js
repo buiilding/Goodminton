@@ -53,8 +53,12 @@ export function player() {
     delay: 0,
   }
 }
+export const acceleration = 10.8,
+  deceleration = 15.5
+export const runSpeed = (z) => 5.15 - Math.max(0, z) * 0.8
+
 const durations = { lunge: 0.74, dive: 1.44 }
-export function move(b, { x = 0, z = 0, action }, intent, stretch) {
+export function move(b, { x = 0, z = 0, action, speedLimit = Infinity }, intent, stretch) {
   const dir = v(x, 0, z).normalize()
   if (!b.u.lengthSq() && Math.abs(dir.x) > 0.5) b.next = Math.sign(dir.x)
   b.age += dt
@@ -99,10 +103,10 @@ export function move(b, { x = 0, z = 0, action }, intent, stretch) {
       }
     }
   } else {
-    const top = 5.15 - Math.max(0, dir.z) * 0.8
+    const top = Math.min(runSpeed(dir.z), speedLimit)
     let target = dir.clone().multiplyScalar(top)
     const braking = b.u.dot(sub(target, b.u)) < 0
-    let force = (braking ? 15.5 : 10.8) + b.load * 14
+    let force = (braking ? deceleration : acceleration) + b.load * 14
     if (b.landing > 0.055) force *= 0.37
     if (lunge) {
       target = b.dir.clone().multiplyScalar(4 * ramp(0.32, 0.09, t))
