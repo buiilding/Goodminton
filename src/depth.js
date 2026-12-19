@@ -47,7 +47,7 @@ export function makeDepthView(canvas) {
     ctx.textAlign = align
     ctx.fillText(text, x, y)
   }
-  return function draw(g, enabled, history) {
+  return function draw(g, enabled, history, prediction) {
     canvas.hidden = !enabled
     if (!enabled) return
     const { b, c, s } = g
@@ -73,6 +73,7 @@ export function makeDepthView(canvas) {
       const x = anchor + i * scale
       path('#7797a2', 1, [x, floor], [x, floor + 4])
     }
+    if (prediction) path('#b2edff99', 1.6, ...prediction.map(xy))
     if (!miss) {
       for (const f of b.feet) path('#7292a5', 5, xy(f.p), xy(f.knee), xy(f.hip))
       path('#829fae', 3.5, xy(b.left), xy(b.freeElbow), xy(b.free))

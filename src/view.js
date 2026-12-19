@@ -319,6 +319,7 @@ export function makeView(canvas) {
   }
   const racketPath = track(0xf975cb),
     shuttlePath = track(0xe2ff89)
+  const showPrediction = makePredictionLine(scene)
   const aboveFrame = mesh(new T.ConeGeometry(0.084, 0.115, 3), accent)
   // A dark edge keeps the landing circle readable across court lines.
   const landingRing = ring(0.191, 0.036, 0xffffff)
@@ -331,7 +332,7 @@ export function makeView(canvas) {
   const projected = v()
   const chase = makeChaseCamera()
   let lastCam
-  function draw(g, ui, elapsed, history, landing) {
+  function draw(g, ui, elapsed, history, landing, prediction) {
     const { b, c, s } = g,
       pose = c.pose
     const chasing = ui.cam === 'Shuttle Cam' || ui.cam === 'Player Cam'
@@ -422,6 +423,7 @@ export function makeView(canvas) {
         aboveFrame.visible = true
       }
       lastCam = ui.cam
+      showPrediction(prediction, active)
       renderer.render(scene, active)
       return
     }
@@ -467,6 +469,7 @@ export function makeView(canvas) {
     camera.lookAt(aim)
     camera.fov += (fov + clamp(1.26 - camera.aspect, 0, 0.6) * 34 - camera.fov) * smooth
     camera.updateProjectionMatrix()
+    showPrediction(prediction, camera)
     renderer.render(scene, camera)
   }
   function screen(world) {
@@ -474,4 +477,53 @@ export function makeView(canvas) {
     return { x: ((1 + p.x) * innerWidth) / 2, y: ((1 - p.y) * innerHeight) / 2 }
   }
   return { draw, screen }
+}
+
+// WebGL lines are a single device pixel, too faint on a Retina display.
+// Face a narrow ribbon toward the camera so its width stays in CSS pixels.
+function makePredictionLine(scene) {
+  const geometry = new T.BufferGeometry()
+  const material = new T.MeshBasicMaterial({
+    vertexColors: true,
+    transparent: true,
+    depthWrite: false,
+    side: T.DoubleSide,
+  })
+  const arc = new T.Mesh(geometry, material)
+  arc.frustumCulled = false
+  scene.add(arc)
+  const tint = new T.Color(0xb2edff)
+  const tangent = v(),
+    eye = v(),
+    edge = v()
+  return (path, camera) => {
+    arc.visible = !!path
+    if (!path) return
+    const count = path.length
+    if (!geometry.attributes.position || geometry.attributes.position.count < count * 2) {
+      geometry.dispose()
+      const size = T.MathUtils.ceilPowerOfTwo(count) * 2
+      const indices = []
+      for (let i = 0; i < size - 2; i += 2)
+        indices.push(i, i + 1, i + 2, i + 2, i + 1, i + 3)
+      geometry.setIndex(indices)
+      geometry.setAttribute('position', new T.BufferAttribute(new Float32Array(size * 3), 3))
+      geometry.setAttribute('color', new T.BufferAttribute(new Float32Array(size * 4), 4))
+    }
+    const { position, color } = geometry.attributes
+    const scale = 2 / (innerHeight * camera.projectionMatrix.elements[5])
+    for (let i = 0; i < count; i++) {
+      const p = path[i]
+      tangent.subVectors(path[i + 1] ?? p, path[i - 1] ?? p)
+      eye.subVectors(camera.position, p)
+      edge.crossVectors(eye, tangent).setLength(scale * eye.length())
+      const alpha = 0.84 - (0.4 * i) / (count - 1)
+      position.setXYZ(2 * i, p.x - edge.x, p.y - edge.y, p.z - edge.z)
+      position.setXYZ(2 * i + 1, p.x + edge.x, p.y + edge.y, p.z + edge.z)
+      color.setXYZW(2 * i, tint.r, tint.g, tint.b, alpha)
+      color.setXYZW(2 * i + 1, tint.r, tint.g, tint.b, alpha)
+    }
+    geometry.setDrawRange(0, (count - 1) * 6)
+    position.needsUpdate = color.needsUpdate = true
+  }
 }

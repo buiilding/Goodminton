@@ -2,7 +2,7 @@ import '@fontsource-variable/inter-tight'
 import './style.css'
 import { create, FixedClock, defaults } from './sim.js'
 import { feeds } from './feeds.js'
-import { makeLandingGuide } from './landing.js'
+import { makeFlightGuide } from './landing.js'
 import { dt, clamp } from './math.js'
 import { makeDepthView, gapText } from './depth.js'
 import { cueBand, slideBlocked } from './courtPad.js'
@@ -16,7 +16,7 @@ const el = (id) => document.getElementById(id)
 const court = el('court'),
   view = makeView(court),
   depthView = makeDepthView(el('profile')),
-  landingGuide = makeLandingGuide(),
+  flightGuide = makeFlightGuide(),
   clock = new FixedClock()
 const mode = el('mode'),
   preset = el('preset')
@@ -60,6 +60,7 @@ const ui = {
   debug: false,
   guide: true,
   landing: true,
+  prediction: true,
   depth: true,
 }
 const model = { ...defaults }
@@ -269,6 +270,9 @@ function command(code) {
     case 'KeyT':
       rate = rate === 1 ? 0.5 : rate === 0.5 ? 0.25 : 1
       break
+    case 'KeyY':
+      ui.prediction = el('prediction').checked = !ui.prediction
+      break
     case 'KeyG': {
       ui.depth = !ui.depth
       const toggle = document.querySelector('[data-key="KeyG"]')
@@ -445,7 +449,7 @@ function ranges() {
   slider('modelRanges', 'Restitution', '', 0.45, 0.94, 0.01, model.cor, parameter('cor'))
   slider('modelRanges', 'Drag length', ' m', 3.6, 5.6, 0.05, model.L, parameter('L'))
 }
-for (const id of ['debug', 'paths', 'auto', 'shuffle', 'guide', 'landing'])
+for (const id of ['debug', 'paths', 'auto', 'shuffle', 'guide', 'landing', 'prediction'])
   el(id).onchange = (e) => (ui[id] = e.target.checked)
 el('restore').onclick = () => {
   if (!live.rally) preset.value = 'High lift'
@@ -456,6 +460,7 @@ el('restore').onclick = () => {
   ui.auto = ui.shuffle = el('auto').checked = el('shuffle').checked = false
   ui.guide = el('guide').checked = true
   ui.landing = el('landing').checked = true
+  ui.prediction = el('prediction').checked = true
   ranges()
 }
 ranges()
@@ -475,6 +480,7 @@ for (const [name, key] of Object.entries({
   'Shuttle Cam / Player Cam / Broadcast': 'C',
   'Side / Overhead / Baseline / Follow': 'K',
   'Depth guides': 'G',
+  'Predicted flight path': 'Y',
   'Replay / return': 'V',
   'Controls / settings': 'H / F',
   Analysis: '`',
@@ -759,8 +765,10 @@ function frame(now) {
     })
   }
   hud(state())
-  const landing = ui.landing ? landingGuide(state()) : null
-  view.draw(state(), ui, elapsed, history, landing)
+  const flight = ui.landing || ui.prediction ? flightGuide(state()) : null
+  const landing = ui.landing ? flight?.landing : null
+  const path = ui.prediction ? flight?.path : null
+  view.draw(state(), ui, elapsed, history, landing, path)
   el('pad').hidden = !state().pad || !!activePanel
   if (!el('pad').hidden)
     drawPad(
@@ -782,7 +790,7 @@ function frame(now) {
     overlaps = x > box.left - 42 && y < box.bottom + 42 && y > box.top - 42
   }
   depth.classList.toggle('clear-flight', overlaps)
-  depthView(state(), showDepth, history)
+  depthView(state(), showDepth, history, path)
   requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)

@@ -44,6 +44,14 @@ try {
   // Inspect the same instant from every angle without advancing the point.
   await page.keyboard.press('p')
   const paused = await inspect()
+  const prediction = page.locator('#prediction')
+  assert.ok(await prediction.isChecked())
+  await page.keyboard.press('y')
+  await page.clock.runFor(32)
+  assert.equal(await prediction.isChecked(), false)
+  assert.ok(await page.locator('#landing').isChecked())
+  await page.keyboard.press('y')
+  assert.ok(await prediction.isChecked())
   const label = page.locator('#cameraLabel')
   assert.equal(await label.textContent(), 'Shuttle Cam')
   for (const name of ['Player Cam', 'Broadcast', 'Shuttle Cam']) {

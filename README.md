@@ -59,6 +59,8 @@ Use **K** to cycle through Side, Overhead, Baseline and Follow during play or re
 
 ## Reading depth
 
+Press **Y** to toggle the pale blue **predicted flight path**. It shows the remaining flight to first ground contact, including net deflections, assuming nobody hits the shuttle. Each racket contact starts a new prediction. The same path appears in the side inset when depth guides are on.
+
 The stationary **white circle** marks where an incoming shuttle will first touch the floor if you let it go. You can meet it earlier in the flight, so choose your own stance and leave space for the racket. Press **F** and uncheck **Landing marker** to hide the circle independently of the depth guides.
 
 **G** toggles the depth guides. Compare the blue ring below the center of the strings with the foot of the dashed line beneath the shuttle to judge the horizontal gap. Check the side view for height.
@@ -101,6 +103,7 @@ The wrist motion changes continuously with contact height and distance from the 
 | H / F / M | Help / settings / mute |
 | T | Cycle normal, half and quarter speed |
 | P / period | Pause or resume / step one 480 Hz tick |
+| Y | Toggle predicted flight path |
 | G | Toggle depth guides (also switches shoulder framing in Follow) |
 | C | Shuttle Cam, Player Cam and Broadcast |
 | K | Side, Overhead, Baseline and Follow |
