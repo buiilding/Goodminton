@@ -98,9 +98,10 @@
         </p>
         <h3>Cameras</h3>
         <p>
-          C cycles Shuttle Cam, Player Cam and Broadcast. Shuttle Cam orbits toward wide shots,
-          looks up on lifts and steadies as you swing. Player Cam keeps a fixed angle behind you.
-          W always moves toward the net. K cycles the side, overhead, baseline and follow views.
+          Shoulder Cam starts close behind you. Press Tab to track the shuttle or return to a
+          fixed view. Press L to put your player on the other side of the screen.
+          C cycles Shoulder Cam, Player Cam, Broadcast and Shuttle Cam. K opens study views.
+          W always moves toward the net.
         </p>
         <h3>Practice</h3>
         <p>
@@ -201,7 +202,9 @@
       <button data-key="KeyP"><kbd>P</kbd><span id="pauseLabel">Pause</span></button
       ><button data-key="KeyT"><kbd>T</kbd><span id="slowLabel">Slow motion</span></button
       ><button data-key="KeyV"><kbd>V</kbd>Replay</button
-      ><button data-key="KeyC"><kbd>C</kbd><span id="cameraLabel">Shuttle Cam</span></button
+      ><button data-key="KeyC"><kbd>C</kbd><span id="cameraLabel">Shoulder Cam</span></button
+      ><button data-key="Tab" id="tracking" aria-pressed="false" title="Track the shuttle"><kbd>Tab</kbd>Track</button
+      ><button data-key="KeyL" id="switchSide" title="Switch shoulder sides"><kbd>L</kbd>Swap</button
       ><button data-key="KeyK"><kbd>K</kbd><span id="studyLabel">Study views</span></button
       ><button data-key="KeyG" class="active" aria-pressed="true"><kbd>G</kbd>Depth</button
       ><button data-key="KeyR"><kbd>R</kbd>Reset</button>

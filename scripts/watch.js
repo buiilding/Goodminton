@@ -59,7 +59,7 @@ try {
   await preset.selectOption('cpu')
   await run(48)
   assert.ok(await page.locator('#mode').isVisible())
-  assert.equal((await read()).cam, 'Shuttle Cam')
+  assert.equal((await read()).cam, 'Shoulder Cam')
   assert.equal((await read()).shots, 0)
   await preset.selectOption('watch')
   await run(96)

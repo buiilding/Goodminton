@@ -62,7 +62,7 @@ Select **Court pad** with movement assist on. Choose a drill, click the court an
 | Front left | W + A | The right foot steps across and lands heel first. The left arm opens behind the trunk for balance. E still requests a separate, forceful lunge. |
 | Smash defense | A | Tap Shift as the feed starts for a split step. Look for a wide landing, a low lateral push and a compact block. |
 
-Use **T** for slow motion and **V** to replay. From a play camera press **K** five times for **Footwork**, a close view of the whole body with flight guides hidden. In replay this view hides the pad too. Press **C** to return to Shuttle Cam.
+Use **T** for slow motion and **V** to replay. From a play camera press **K** five times for **Footwork**, a close view of the whole body with flight guides hidden. In replay this view hides the pad too. Press **C** to return to Shoulder Cam.
 
 Court pad and Assisted swing select these preparations from the actual flight and starting position, including in rallies. With **J** off you control your own braking. Manual swing retains free racket control. A late start can leave you reaching or missing. Change direction after contact to recover across the court.
 
@@ -81,9 +81,11 @@ Press **B** or use the swing menu to switch modes and reset the drill. In **Manu
 
 ## Cameras
 
-The default **Shuttle Cam** orbits around your feet to line up the shuttle above you. Wide shots can bring the view almost side-on. The camera looks up on lifts, keeps the field of view fixed for your window size and steadies near contact. It backs up if a high clear or a missed shot needs more room. Use **C** to switch to **Player Cam** for a fixed angle behind your shoulder, then **Broadcast** for a fixed view of the court. One more press returns to Shuttle Cam. The camera only changes your view. W always moves toward the net and the top of the pad always aims deep.
+**Shoulder Cam** starts close behind you with your player on the left. **L** swaps sides. **Tab** toggles shuttle tracking. Tracking starts off, so the camera faces down the court as you move. High shots can leave the frame. Turn tracking on to pan and tilt toward the shuttle while keeping your chosen side and a fixed field of view.
 
-Use **K** to cycle through Side, Overhead, Baseline, Follow and Footwork during play or replay. **C** returns from those views to Shuttle Cam. Pause with **P** to compare views at the same instant.
+**C** cycles through **Shoulder Cam**, **Player Cam** (a wider fixed angle), **Broadcast** (the whole court) and **Shuttle Cam**. Shuttle Cam orbits around your feet, steadies near contact and backs up for high clears. In every view, W moves toward the net and the top of the pad aims deep.
+
+Use **K** to cycle through Side, Overhead, Baseline, Follow and Footwork during play or replay. **C** returns from those views to Shoulder Cam. Pause with **P** to compare views at the same instant.
 
 ## Reading depth
 
@@ -134,7 +136,9 @@ The wrist motion changes continuously with contact height and distance from the 
 | P / period | Pause or resume / step one 480 Hz tick |
 | Y | Toggle predicted flight path |
 | G | Toggle depth guides (also switches shoulder framing in Follow) |
-| C | Shuttle Cam, Player Cam and Broadcast |
+| C | Shoulder Cam, Player Cam, Broadcast and Shuttle Cam |
+| Tab | Toggle shuttle tracking in Shoulder Cam |
+| L | Switch sides in Shoulder Cam |
 | K | Side, Overhead, Baseline, Follow and Footwork |
 | V | Replay the last point, feed or recent free swing. Press again to return to the paused live state |
 | Backquote | Analysis panel. Close with × to keep overlays, uncheck them to hide |

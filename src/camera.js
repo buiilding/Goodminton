@@ -1,6 +1,7 @@
 import { v, clamp, ramp, dt, ease } from './math.js'
 
-export const playViews = ['Shuttle Cam', 'Player Cam', 'Broadcast']
+export const shoulderView = 'Shoulder Cam'
+export const playViews = [shoulderView, 'Player Cam', 'Broadcast', 'Shuttle Cam']
 export const studyViews = ['Side', 'Overhead', 'Baseline', 'Follow', 'Footwork']
 export const cycleView = (active, views) => views[(views.indexOf(active) + 1) % views.length]
 
@@ -115,6 +116,62 @@ export function makeChaseCamera() {
     }
     dip = reset ? correction : Math.max(correction, dip * (1 - gain))
     camera.rotation.set(pitch - dip, -yaw, 0, 'YXZ')
+    camera.updateProjectionMatrix()
+    camera.updateMatrixWorld()
+  }
+}
+
+// The offset is in camera space, so the athlete stays on the chosen
+// side as the view pans. The default looks down the court, independent
+// of the avatar's torso rotation and the direction of travel.
+export function makeShoulderCamera() {
+  const base = v()
+  const distance = 1.52
+  let previous, tick, side, offset, yaw, pitch, tracking
+  return (camera, g, ui, switched = false) => {
+    const { b, s } = g
+    const reset = switched || previous !== g || tick > g.tick
+    const elapsed = reset ? 0 : (g.tick - tick) * dt
+    const nextSide = ui.playerRight ? -1 : 1
+    const changed = tracking !== ui.tracking || side !== nextSide
+    previous = g
+    tick = g.tick
+    tracking = ui.tracking
+    side = nextSide
+    const snap = reset || (changed && !elapsed)
+    base.lerp(b.p, reset ? 1 : ease(30, elapsed))
+    camera.fov = 62 + clamp(1.25 - camera.aspect, 0, 0.6) * 35
+    const width = distance * Math.tan((camera.fov * Math.PI) / 360) * camera.aspect
+    const targetOffset = side * Math.min(1.05, 0.49 * width)
+    const gain = ease(12, elapsed)
+    offset = snap ? targetOffset : offset + (targetOffset - offset) * gain
+    const height = 1.54 + 0.6 * b.air - 0.18 * b.reach - 0.74 * b.prone
+    const home = -Math.atan2(targetOffset, 6.5)
+    let heading = home
+    let tilt = -0.09
+    if (tracking && s && !s.down) {
+      const dx = s.p.x - base.x
+      const forward = base.z - s.p.z
+      // Dampen direction changes directly over the shoulder. The camera
+      // can turn side-on without reversing the player's court controls.
+      heading = clamp(Math.atan2(dx - targetOffset * 0.75, Math.max(0, forward) + 0.9), -maxYaw, maxYaw)
+      const along = dx * Math.sin(heading) + forward * Math.cos(heading)
+      const rise = s.p.y + clamp(s.u.y * 0.08, -0.2, 0.8) - height
+      tilt += 0.89 * Math.atan2(rise, Math.max(0.8, distance + along))
+    }
+    yaw = snap ? heading : yaw + clamp((heading - yaw) * gain, -3.5 * elapsed, 3.5 * elapsed)
+    pitch = snap ? tilt : pitch + clamp((tilt - pitch) * gain, -2.8 * elapsed, 2.8 * elapsed)
+    // Orbit vertically around shoulder height, preserving lens and radius.
+    const orbit = clamp((pitch + 0.09) * 0.72, -0.48, 0.79)
+    const behind = distance * Math.cos(orbit)
+    const sin = Math.sin(yaw),
+      cos = Math.cos(yaw)
+    camera.position.set(
+      base.x + cos * offset - sin * behind,
+      Math.max(0.28, height - distance * Math.sin(orbit)),
+      base.z + sin * offset + cos * behind,
+    )
+    camera.rotation.set(pitch, -yaw, 0, 'YXZ')
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
   }

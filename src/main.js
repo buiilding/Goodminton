@@ -7,7 +7,7 @@ import { dt, clamp } from './math.js'
 import { makeDepthView, gapText } from './depth.js'
 import { cueBand, slideBlocked } from './courtPad.js'
 import { drawPad } from './padView.js'
-import { cycleView, playViews, studyViews } from './camera.js'
+import { cycleView, playViews, studyViews, shoulderView } from './camera.js'
 import { makeView } from './view.js'
 import { Tape } from './record.js'
 import { unlock, play } from './sound.js'
@@ -53,6 +53,8 @@ let running = false,
   whoosh = 0
 const ui = {
   cam: playViews[0],
+  tracking: false,
+  playerRight: false,
   feed: [...feeds['High lift']],
   auto: false,
   interval: 3.5,
@@ -292,6 +294,12 @@ function command(code) {
       toggle.setAttribute('aria-pressed', String(ui.depth))
       break
     }
+    case 'Tab':
+      if (ui.cam === shoulderView) ui.tracking = !ui.tracking
+      break
+    case 'KeyL':
+      if (ui.cam === shoulderView) ui.playerRight = !ui.playerRight
+      break
     case 'KeyC':
       ui.cam = cycleView(ui.cam, playViews)
       break
@@ -323,6 +331,10 @@ window.addEventListener('keydown', (e) => {
   }
   if (e.metaKey || e.ctrlKey || e.altKey) return
   if (e.target.tagName === 'INPUT' && activePanel) return
+  if (e.code === 'Tab') {
+    if (activePanel || ui.cam !== shoulderView || (!locked() && e.target !== document.body)) return
+    e.preventDefault()
+  }
   if (e.code === 'Space' || e.code === 'Enter') e.preventDefault()
   if (!e.repeat) {
     keys.add(e.code)
@@ -416,7 +428,14 @@ let playerView
 preset.onchange = () => {
   const watch = preset.value === 'watch'
   if (watch && !live.rally?.watch) {
-    playerView = { cam: ui.cam, depth: ui.depth, prediction: ui.prediction, landing: ui.landing }
+    playerView = {
+      cam: ui.cam,
+      tracking: ui.tracking,
+      playerRight: ui.playerRight,
+      depth: ui.depth,
+      prediction: ui.prediction,
+      landing: ui.landing,
+    }
     ui.cam = 'Broadcast'
     ui.prediction = ui.landing = false
     if (ui.depth) command('KeyG')
@@ -524,7 +543,9 @@ for (const [name, key] of Object.entries({
   'Reset court and score': 'R',
   'Pause / step': 'P / .',
   'Slow motion': 'T',
-  'Shuttle Cam / Player Cam / Broadcast': 'C',
+  'Cycle play cameras': 'C',
+  'Shoulder Cam · track shuttle': 'Tab',
+  'Shoulder Cam · switch sides': 'L',
   'Side / Overhead / Baseline / Follow / Footwork': 'K',
   'Depth guides': 'G',
   'Predicted flight path': 'Y',
@@ -793,6 +814,10 @@ function hud(g) {
   set('slowLabel', rate === 1 ? 'Slow motion' : rate + '× speed')
   const studying = studyViews.includes(ui.cam)
   set('cameraLabel', studying ? 'Play view' : ui.cam)
+  const tracking = el('tracking')
+  tracking.hidden = el('switchSide').hidden = ui.cam !== shoulderView
+  tracking.classList.toggle('active', ui.tracking)
+  tracking.setAttribute('aria-pressed', String(ui.tracking))
   set('studyLabel', studying ? ui.cam : 'Study views')
   el('readout').hidden = !ui.debug
   if (ui.debug)
@@ -853,20 +878,25 @@ function frame(now) {
     drawPad(
       el('pad'),
       state(),
-      studyingFeet ? { x: innerWidth - 128, y: 80 } : view.screen(state().b.p),
+      studyingFeet
+        ? { x: innerWidth - 128, y: 80 }
+        : ui.cam === shoulderView
+          ? { x: innerWidth / 2, y: innerHeight }
+          : view.screen(state().b.p),
       landing && view.screen(landing),
-      ui.cam === 'Shuttle Cam' || ui.cam === 'Player Cam',
+      ui.cam === 'Shuttle Cam' || ui.cam === 'Player Cam' || ui.cam === shoulderView,
     )
   const showDepth = ui.depth && !activePanel && ui.cam !== 'Side' && !studyingFeet
   const depth = el('depth')
   depth.hidden = !showDepth
+  depth.classList.toggle('left', ui.cam === shoulderView && ui.playerRight && !ui.debug)
   // A wide, late clear can pass through the side inset on its way down.
   let overlaps = false
   const shuttle = state().s
-  if (showDepth && ui.cam === 'Shuttle Cam' && shuttle && !shuttle.down) {
+  if (showDepth && (ui.cam === 'Shuttle Cam' || ui.cam === shoulderView) && shuttle && !shuttle.down) {
     const { x, y } = view.screen(shuttle.p)
     const box = depth.getBoundingClientRect()
-    overlaps = x > box.left - 42 && y < box.bottom + 42 && y > box.top - 42
+    overlaps = x > box.left - 42 && x < box.right + 42 && y < box.bottom + 42 && y > box.top - 42
   }
   depth.classList.toggle('clear-flight', overlaps)
   depthView(state(), showDepth, history, path)

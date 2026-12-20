@@ -406,6 +406,14 @@ body:after {
   opacity: 0.06;
   transition: opacity 65ms;
 }
+#depth.left {
+  left: 3vw;
+  right: auto;
+}
+#depth.left:not([hidden]) + #status {
+  left: auto;
+  right: 3vw;
+}
 #depth {
   transition: opacity 160ms;
   position: fixed;
@@ -495,4 +503,12 @@ body:after {
 
 #pad:not([hidden]) ~ footer #practice {
   max-width: 32vw;
+}
+
+@media (max-width: 1100px) {
+  nav:has(#tracking:not([hidden])) {
+    gap: 12px;
+    overflow-x: auto;
+    pointer-events: auto;
+  }
 }

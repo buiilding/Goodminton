@@ -1,4 +1,4 @@
-import { makeChaseCamera } from './camera.js'
+import { makeChaseCamera, makeShoulderCamera, shoulderView } from './camera.js'
 import { serveSpot } from './rally.js'
 import * as T from 'three'
 import { v, sub, add, clamp, up, ease, front } from './math.js'
@@ -338,12 +338,14 @@ export function makeView(canvas) {
   landingRing.renderOrder = 1
   const projected = v()
   const chase = makeChaseCamera()
+  const shoulder = makeShoulderCamera()
   let lastCam
   function draw(g, ui, elapsed, history, landing, prediction) {
     const { b, c, s } = g,
       pose = c.pose
-    const chasing = ui.cam === 'Shuttle Cam' || ui.cam === 'Player Cam'
-    if (chasing) chase(camera, g, ui.cam, ui.cam !== lastCam)
+    const chasing = ui.cam === shoulderView || ui.cam === 'Shuttle Cam' || ui.cam === 'Player Cam'
+    if (ui.cam === shoulderView) shoulder(camera, g, ui, ui.cam !== lastCam)
+    else if (chasing) chase(camera, g, ui.cam, ui.cam !== lastCam)
     const y = (g.s && !g.s.down && !g.rally ? g.delivery : ui.feed)[3]
     tube.position.y = y / 2
     tube.scale.y = y
@@ -424,9 +426,13 @@ export function makeView(canvas) {
     aboveFrame.visible = false
     if (ui.cam === 'Broadcast' || chasing) {
       const active = chasing ? camera : broadcast
-      if (s && projected.copy(s.p).project(active).y > 1) {
+      if (s && projected.copy(s.p).project(active).y > 1 && projected.z < 1) {
         projected.y = 1 - 30 / innerHeight
+        projected.x = clamp(projected.x, -0.96, 0.96)
         aboveFrame.position.copy(projected).unproject(active)
+        // Keep the edge indicator small even when a lift passes close to the lens.
+        const depth = aboveFrame.position.clone().applyMatrix4(active.matrixWorldInverse).z
+        aboveFrame.scale.setScalar(-depth * 200 / (innerHeight * active.projectionMatrix.elements[5]))
         aboveFrame.quaternion.copy(active.quaternion)
         aboveFrame.visible = true
       }

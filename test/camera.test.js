@@ -1,10 +1,62 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { PerspectiveCamera } from 'three'
-import { makeChaseCamera } from '../src/camera.js'
+import { makeChaseCamera, makeShoulderCamera } from '../src/camera.js'
 import { create, step } from '../src/sim.js'
 import { feeds } from '../src/feeds.js'
 import { dt, v } from '../src/math.js'
+
+test('shoulder view holds a fixed court angle and mirrors the player while paused', () => {
+  const g = create({ courtPad: true })
+  const cam = new PerspectiveCamera(60, 1.6, 0.03, 80)
+  const update = makeShoulderCamera()
+  const ui = { playerRight: false, tracking: false }
+  update(cam, g, ui)
+  const rotation = cam.quaternion.clone()
+  const chestX = () => g.b.p.clone().add(v(0, 1.4, 0)).project(cam).x
+  assert.ok(chestX() < -0.4 && chestX() > -0.6)
+  for (let i = 0; i < 400; i++) {
+    step(g, i ? { x: 1 } : { feed: feeds['Rear corner'] })
+    if (g.tick % 8 === 0) update(cam, g, ui)
+  }
+  assert.ok(rotation.equals(cam.quaternion))
+  assert.ok(cam.position.x > g.b.p.x)
+  const fixed = cam.matrixWorld.clone()
+  ui.playerRight = true
+  update(cam, g, ui)
+  assert.ok(chestX() > 0.35 && chestX() < 0.7)
+  ui.tracking = true
+  update(cam, g, ui)
+  assert.ok(cam.rotation.x > 0.2)
+  ui.playerRight = ui.tracking = false
+  update(cam, g, ui)
+  assert.ok(fixed.equals(cam.matrixWorld))
+  assert.equal(g.tick, 400)
+})
+
+test('shoulder tracking keeps incoming practice feeds in frame without zooming', () => {
+  for (const playerRight of [false, true]) {
+    for (const [name, feed] of Object.entries(feeds)) {
+      const g = create({ courtPad: true })
+      const cam = new PerspectiveCamera(60, 1.6, 0.03, 80)
+      const update = makeShoulderCamera()
+      const ui = { playerRight, tracking: true }
+      update(cam, g, ui)
+      const fov = cam.fov
+      for (let i = 0; !g.result && i < 1500; i++) {
+        step(g, i ? {} : { feed })
+        if (g.tick % 8) continue
+        if (g.s.p.z > g.b.p.z + 0.3) break
+        const yaw = cam.rotation.y
+        update(cam, g, ui)
+        const p = g.s.p.clone().project(cam)
+        assert.ok(Math.abs(p.x) < 0.9 && Math.abs(p.y) < 0.84 && Math.abs(p.z) < 1, name)
+        assert.ok(Math.abs(cam.rotation.y - yaw) <= 3.5 * 8 * dt + 1e-9)
+        assert.equal(cam.fov, fov)
+      }
+    }
+  }
+})
 
 function setup(params = { courtPad: true }) {
   const g = create(params)

@@ -24,7 +24,7 @@ try {
     y = 450
   const pad = page.locator('#pad')
   assert.ok(await pad.isVisible())
-  // Use a fixed reference for displacement. Shuttle Cam follows the feet.
+  // Use Broadcast as a fixed reference for displacement.
   await page.keyboard.press('c')
   await page.keyboard.press('c')
   await page.clock.runFor(32)
