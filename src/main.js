@@ -11,6 +11,7 @@ import { cycleView, playViews, studyViews, shoulderView } from './camera.js'
 import { makeView } from './view.js'
 import { Tape } from './record.js'
 import { unlock, play } from './sound.js'
+import { loadMotion } from './motion/library.js'
 
 const el = (id) => document.getElementById(id)
 const court = el('court'),
@@ -20,12 +21,17 @@ const court = el('court'),
   clock = new FixedClock()
 const mode = el('mode'),
   preset = el('preset')
+let motionId = null,
+  motionLoading = false,
+  motionLoadSerial = 0
 const newDrill = () =>
   create({
     assisted: mode.value === 'assisted',
     courtPad: mode.value === 'pad',
     opponent: preset.value === 'cpu',
     watch: preset.value === 'watch',
+    recorded: ['recorded', 'timed'].includes(mode.value) ? motionId : null,
+    recordedTiming: mode.value === 'timed',
   })
 let live = newDrill(),
   tape = new Tape(),
@@ -70,7 +76,7 @@ const ui = {
 const model = { ...defaults }
 const locked = () => document.pointerLockElement === court
 const state = () => replay?.state ?? live
-const frozen = () => paused || !!activePanel
+const frozen = () => paused || !!activePanel || motionLoading
 const sound = (...args) => {
   if (!muted) play(...args)
 }
@@ -185,11 +191,12 @@ function tick(remaining = 1) {
     if (hit) input.hit = true
     if (centerPad) input.centerPad = true
     hit = centerPad = false
-    if (g.assist && buttons) input.face = Number(!!(buttons & 2)) - Number(!!(buttons & 1))
+    if ((g.assist || g.motion) && buttons)
+      input.face = Number(!!(buttons & 2)) - Number(!!(buttons & 1))
     if (dx || dy) {
       // Spread a frame's accumulated motion over its simulation ticks. This
       // keeps the speed estimate stable across different display rates.
-      const count = g.assist ? remaining : 1
+      const count = g.assist || g.motion ? remaining : 1
       input.dx = dx / count
       input.dy = dy / count
       dx -= input.dx
@@ -204,7 +211,7 @@ function tick(remaining = 1) {
     if (!g.rally?.watch) {
       if (x) input.x = x
       if (z) input.z = z
-      if (ui.moveAssist && (x || z)) input.moveAssist = true
+      if ((!g.motion || g.motion.timingControlled) && ui.moveAssist && (x || z)) input.moveAssist = true
     }
     const [left, right] = g.b.feet
     const leftDown = left.planted
@@ -266,10 +273,10 @@ function command(code) {
   switch (code) {
     case 'KeyB':
       mode.selectedIndex = (mode.selectedIndex + 1) % mode.options.length
-      reset()
+      mode.onchange()
       break
     case 'KeyX':
-      if (live.pad && !paused && !replay) hit = true
+      if ((live.pad || live.motion) && !paused && !replay && !motionLoading) hit = true
       break
     case 'KeyZ':
       if (live.pad && !paused && !replay) centerPad = true
@@ -350,10 +357,48 @@ document.addEventListener('pointerlockchange', () => {
   clearInput()
   if (!locked() && running && !activePanel && !replay && !live.rally?.watch) paused = true
 })
-mode.onchange = () => {
+async function activateMotion(id) {
+  const serial = ++motionLoadSerial
+  motionLoading = true
+  try {
+    await loadMotion(id)
+    if (serial !== motionLoadSerial || !['recorded', 'timed'].includes(mode.value)) return
+    motionId = id
+    el('motionClip').value = id
+    reset()
+    el('notice').textContent = ''
+  } catch (error) {
+    if (serial !== motionLoadSerial) return
+    el('notice').textContent = error.message + '. Procedural control is still available.'
+    mode.value = 'pad'
+    reset()
+  } finally {
+    if (serial === motionLoadSerial) motionLoading = false
+  }
+}
+mode.onchange = async () => {
   mode.blur()
+  if (['recorded', 'timed'].includes(mode.value)) {
+    await activateMotion(el('motionClip').value || 'sub09-clear-001')
+    return
+  }
+  ++motionLoadSerial
+  motionLoading = false
   reset()
 }
+el('motionClip').onchange = () => activateMotion(el('motionClip').value)
+fetch('/motion/playable.json')
+  .then((r) => {
+    if (!r.ok) throw Error('Recorded-clear selection unavailable')
+    return r.json()
+  })
+  .then((data) => {
+    el('motionClip').replaceChildren(...data.clips.map((c) => new Option(c.label, c.id)))
+    if (motionId) el('motionClip').value = motionId
+  })
+  .catch((error) => {
+    el('motionDescription').textContent = error.message
+  })
 document.addEventListener('mousedown', (e) => {
   if (locked() && !frozen() && !replay) buttons = e.buttons
 })
@@ -409,7 +454,10 @@ el('file').onchange = async (e) => {
   if (!file) return
   e.target.value = ''
   try {
-    const source = Tape.load(await file.text())
+    const text = await file.text()
+    const motion = JSON.parse(text).state?.motion
+    if (motion) await loadMotion(motion.id)
+    const source = Tape.load(text)
     replay = source.replay(source.start)
     panel()
     history = []
@@ -537,7 +585,7 @@ for (const [name, key] of Object.entries({
   Lunge: 'E',
   Dive: 'Q',
   'Start point / send shuttle': 'Enter',
-  'Swing at pad position': 'X',
+  'Swing at pad position / start recorded clear': 'X',
   'Center pad': 'Z',
   'Switch swing mode and reset': 'B',
   'Reset court and score': 'R',
@@ -577,6 +625,7 @@ function hud(g) {
   const aid =
     !g.rally &&
     !a &&
+    !g.motion &&
     ui.guide &&
     !ui.shuffle &&
     g.params.L === defaults.L &&
@@ -762,6 +811,34 @@ function hud(g) {
     stage +=
       gap < 0.04 && b.u.length() < 0.15 && planted ? ' · Feet set' : ' · Moving into position'
   }
+  el('motionSettings').hidden = !g.motion
+  const timed = g.motion?.timingControlled
+  el('recordedInstructions').hidden = !!timed
+  el('timedInstructions').hidden = !timed
+  el('motionDescription').hidden = !!timed
+  el('moveAssist').disabled = !!g.motion && !timed
+  el('moveAssist').checked = g.motion && !timed ? false : ui.moveAssist
+  if (g.motion && !timed && !replay) {
+    const m = g.motion
+    stage = `${m.id} · ${m.phase}`
+    title = m.active ? 'Recorded clear' : 'X starts a clear'
+    tip = m.active
+      ? 'WASD stays active · X waits until recovery finishes · T slows time'
+      : `WASD to move · Mouse sets heading (${Math.round((-m.yaw * 180) / Math.PI)}°) · Enter feeds · F selects recording`
+    if (s && !result && !m.active)
+      tip = `Feed ${time.toFixed(2)} s · X starts the clear · T slows time · WASD to position`
+    if (result) title = result + ' · X to swing again'
+  }
+  if (timed && !replay) {
+    const m = g.motion
+    stage = `${m.id} · ${m.phase}`
+    title = m.committed ? 'Recorded swing' : m.phase === 'loaded' ? 'Ready · slide to swing' : 'Slide toward the far court to swing'
+    tip = m.committed
+      ? 'Follow-through runs automatically · WASD stays active'
+      : 'You choose when · Diagonal slide sets heading · Enter feeds · T slows time'
+    if (m.phase === 'preparing') title = 'Preparing · your slide starts the swing'
+    if (result && !m.committed) title = result + ' · Enter to retry'
+  }
   if (replay && !paused) {
     title = h ? h.kind : 'Replay'
     tip = 'K for study views · P pauses · V returns to play'
@@ -774,6 +851,10 @@ function hud(g) {
         : 'Click court to resume'
     tip = replay?.done ? 'V returns to live play' : 'Advance one physics step with .'
   }
+  if (motionLoading) {
+    title = 'Loading recorded motion…'
+    tip = 'Preparing the selected expert clear'
+  }
   set('stage', stage)
   set('prompt', title)
   set('tip', tip)
@@ -785,7 +866,7 @@ function hud(g) {
   set('unit', r ? 'shots' : 'km/h')
   set('score', r ? r.you + ' – ' + r.cpu : contacts + ' / ' + total)
   set('exit', r ? String(r.shots) : exit ? Math.round(exit * 3.6) + '' : '–')
-  const cue = a ? Math.max(dt, a.cue) : 1.35
+  const cue = timed ? Math.max(dt, g.motion.cue || 1.35) : a ? Math.max(dt, a.cue) : 1.35
   el('meter').hidden =
     !!r?.watch ||
     r?.turn === 'cpu' ||
@@ -801,6 +882,7 @@ function hud(g) {
     el('meter').style.setProperty('--band', (170 * band) / cue + '%')
   }
   const status = [
+    timed ? 'Recorded timing · experimental' : g.motion ? 'Experimental recorded motion' : '',
     replay ? 'Replay' : '',
     frozen() ? 'Paused' : '',
     rate < 1 ? rate + '×' : '',
@@ -893,7 +975,12 @@ function frame(now) {
   // A wide, late clear can pass through the side inset on its way down.
   let overlaps = false
   const shuttle = state().s
-  if (showDepth && (ui.cam === 'Shuttle Cam' || ui.cam === shoulderView) && shuttle && !shuttle.down) {
+  if (
+    showDepth &&
+    (ui.cam === 'Shuttle Cam' || ui.cam === shoulderView) &&
+    shuttle &&
+    !shuttle.down
+  ) {
     const { x, y } = view.screen(shuttle.p)
     const box = depth.getBoundingClientRect()
     overlaps = x > box.left - 42 && x < box.right + 42 && y < box.bottom + 42 && y > box.top - 42
@@ -905,6 +992,18 @@ function frame(now) {
 if (new URLSearchParams(location.search).has('watch')) {
   preset.value = 'watch'
   preset.onchange()
+}
+if (new URLSearchParams(location.search).has('recorded')) {
+  preset.value = 'Recorded clear feed'
+  preset.onchange()
+  mode.value = 'recorded'
+  mode.onchange()
+}
+if (new URLSearchParams(location.search).has('timed')) {
+  preset.value = 'Timed clear feed'
+  preset.onchange()
+  mode.value = 'timed'
+  mode.onchange()
 }
 requestAnimationFrame(frame)
 if (import.meta.env.DEV)

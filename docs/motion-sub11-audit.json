@@ -1,0 +1,880 @@
+{
+  "file": "2023-02-02_10-42-36_streamLog_badminton-wearables_Sub11.hdf5",
+  "streams": {
+    "cgx-aim-leg-emg/emg-values": {
+      "shape": [
+        1021179,
+        4
+      ],
+      "dtype": "float32",
+      "timing": {
+        "duration": 2033.3883006572723,
+        "nonIncreasing": 850023,
+        "nonfinite": 0,
+        "deltaQuantiles": [
+          0.0,
+          0.0,
+          0.0,
+          0.016997098922729492,
+          5.267287015914917
+        ],
+        "averageHz": 502.20511235847795
+      },
+      "timeRange": [
+        [
+          1675302156.139832
+        ],
+        [
+          1675304189.5281327
+        ]
+      ]
+    },
+    "experiment-calibration/calibration": {
+      "shape": [
+        30,
+        2
+      ],
+      "dtype": "|S80",
+      "timing": {
+        "duration": 125.16827988624573,
+        "nonIncreasing": 0,
+        "nonfinite": 0,
+        "deltaQuantiles": [
+          1.407550573348999,
+          1.4159500312805176,
+          3.79455828666687,
+          20.86622163772581,
+          25.780791997909546
+        ],
+        "averageHz": 0.2316880924332867
+      },
+      "timeRange": [
+        1675302220.2030149,
+        1675302345.3712947
+      ]
+    },
+    "eye-gaze/gaze": {
+      "shape": [
+        60635,
+        2
+      ],
+      "dtype": "float32",
+      "timing": {
+        "duration": 2028.500158548355,
+        "nonIncreasing": 0,
+        "nonfinite": 0,
+        "deltaQuantiles": [
+          0.003777742385864258,
+          0.012033462524414062,
+          0.03206682205200195,
+          0.05592226982116699,
+          6.135991096496582
+        ],
+        "averageHz": 29.89105016555246
+      },
+      "timeRange": [
+        [
+          1675302159.842042
+        ],
+        [
+          1675304188.3422005
+        ]
+      ]
+    },
+    "eye-gaze/worn": {
+      "shape": [
+        60635,
+        1
+      ],
+      "dtype": "float32",
+      "timing": {
+        "duration": 2028.500158548355,
+        "nonIncreasing": 0,
+        "nonfinite": 0,
+        "deltaQuantiles": [
+          0.003777742385864258,
+          0.012033462524414062,
+          0.03206682205200195,
+          0.05592226982116699,
+          6.135991096496582
+        ],
+        "averageHz": 29.89105016555246
+      },
+      "timeRange": [
+        [
+          1675302159.842042
+        ],
+        [
+          1675304188.3422005
+        ]
+      ]
+    },
+    "gforce-lowerarm-emg/emg-values": {
+      "shape": [
+        172024,
+        8
+      ],
+      "dtype": "float32",
+      "timing": {
+        "duration": 1999.1397824287415,
+        "nonIncreasing": 0,
+        "nonfinite": 0,
+        "deltaQuantiles": [
+          0.0001881122589111328,
+          0.0004344511032104492,
+          0.001416921615600586,
+          0.11064058303833008,
+          1.0130188465118408
+        ],
+        "averageHz": 86.04851022023604
+      },
+      "timeRange": [
+        [
+          1675302189.3669536
+        ],
+        [
+          1675304188.506736
+        ]
+      ]
+    },
+    "gforce-upperarm-emg/emg-values": {
+      "shape": [
+        224863,
+        8
+      ],
+      "dtype": "float32",
+      "timing": {
+        "duration": 2010.1589376926422,
+        "nonIncreasing": 0,
+        "nonfinite": 0,
+        "deltaQuantiles": [
+          0.00019741058349609375,
+          0.00041928529739379886,
+          0.0014042854309082031,
+          0.08200199842452957,
+          0.4724459648132324
+        ],
+        "averageHz": 111.86279641057016
+      },
+      "timeRange": [
+        [
+          1675302178.2541537
+        ],
+        [
+          1675304188.4130914
+        ]
+      ]
+    },
+    "moticon-insole/cop": {
+      "shape": [
+        110759,
+        4
+      ],
+      "dtype": "float32",
+      "timing": {
+        "duration": 2057.148999929428,
+        "nonIncreasing": 0,
+        "nonfinite": 0,
+        "deltaQuantiles": [
+          0.009999990463256836,
+          0.009999990463256836,
+          0.016000032424926758,
+          0.05000019073486328,
+          18.530999898910522
+        ],
+        "averageHz": 53.84053367247566
+      },
+      "timeRange": [
+        [
+          1675302132.306
+        ],
+        [
+          1675304189.455
+        ]
+      ]
+    },
+    "moticon-insole/left-acceleration": {
+      "shape": [
+        110759,
+        3
+      ],
+      "dtype": "float32",
+      "timing": {
+        "duration": 2057.148999929428,
+        "nonIncreasing": 0,
+        "nonfinite": 0,
+        "deltaQuantiles": [
+          0.009999990463256836,
+          0.009999990463256836,
+          0.016000032424926758,
+          0.05000019073486328,
+          18.530999898910522
+        ],
+        "averageHz": 53.84053367247566
+      },
+      "timeRange": [
+        [
+          1675302132.306
+        ],
+        [
+          1675304189.455
+        ]
+      ]
+    },
+    "moticon-insole/left-angular": {
+      "shape": [
+        110759,
+        3
+      ],
+      "dtype": "float32",
+      "timing": {
+        "duration": 2057.148999929428,
+        "nonIncreasing": 0,
+        "nonfinite": 0,
+        "deltaQuantiles": [
+          0.009999990463256836,
+          0.009999990463256836,
+          0.016000032424926758,
+          0.05000019073486328,
+          18.530999898910522
+        ],
+        "averageHz": 53.84053367247566
+      },
+      "timeRange": [
+        [
+          1675302132.306
+        ],
+        [
+          1675304189.455
+        ]
+      ]
+    },
+    "moticon-insole/left-pressure": {
+      "shape": [
+        110759,
+        16
+      ],
+      "dtype": "float32",
+      "timing": {
+        "duration": 2057.148999929428,
+        "nonIncreasing": 0,
+        "nonfinite": 0,
+        "deltaQuantiles": [
+          0.009999990463256836,
+          0.009999990463256836,
+          0.016000032424926758,
+          0.05000019073486328,
+          18.530999898910522
+        ],
+        "averageHz": 53.84053367247566
+      },
+      "timeRange": [
+        [
+          1675302132.306
+        ],
+        [
+          1675304189.455
+        ]
+      ]
+    },
+    "moticon-insole/left-totalForce": {
+      "shape": [
+        110759,
+        1
+      ],
+      "dtype": "float32",
+      "timing": {
+        "duration": 2057.148999929428,
+        "nonIncreasing": 0,
+        "nonfinite": 0,
+        "deltaQuantiles": [
+          0.009999990463256836,
+          0.009999990463256836,
+          0.016000032424926758,
+          0.05000019073486328,
+          18.530999898910522
+        ],
+        "averageHz": 53.84053367247566
+      },
+      "timeRange": [
+        [
+          1675302132.306
+        ],
+        [
+          1675304189.455
+        ]
+      ]
+    },
+    "moticon-insole/right-acceleration": {
+      "shape": [
+        110759,
+        3
+      ],
+      "dtype": "float32",
+      "timing": {
+        "duration": 2057.148999929428,
+        "nonIncreasing": 0,
+        "nonfinite": 0,
+        "deltaQuantiles": [
+          0.009999990463256836,
+          0.009999990463256836,
+          0.016000032424926758,
+          0.05000019073486328,
+          18.530999898910522
+        ],
+        "averageHz": 53.84053367247566
+      },
+      "timeRange": [
+        [
+          1675302132.306
+        ],
+        [
+          1675304189.455
+        ]
+      ]
+    },
+    "moticon-insole/right-angular": {
+      "shape": [
+        110759,
+        3
+      ],
+      "dtype": "float32",
+      "timing": {
+        "duration": 2057.148999929428,
+        "nonIncreasing": 0,
+        "nonfinite": 0,
+        "deltaQuantiles": [
+          0.009999990463256836,
+          0.009999990463256836,
+          0.016000032424926758,
+          0.05000019073486328,
+          18.530999898910522
+        ],
+        "averageHz": 53.84053367247566
+      },
+      "timeRange": [
+        [
+          1675302132.306
+        ],
+        [
+          1675304189.455
+        ]
+      ]
+    },
+    "moticon-insole/right-pressure": {
+      "shape": [
+        110759,
+        16
+      ],
+      "dtype": "float32",
+      "timing": {
+        "duration": 2057.148999929428,
+        "nonIncreasing": 0,
+        "nonfinite": 0,
+        "deltaQuantiles": [
+          0.009999990463256836,
+          0.009999990463256836,
+          0.016000032424926758,
+          0.05000019073486328,
+          18.530999898910522
+        ],
+        "averageHz": 53.84053367247566
+      },
+      "timeRange": [
+        [
+          1675302132.306
+        ],
+        [
+          1675304189.455
+        ]
+      ]
+    },
+    "moticon-insole/right-totalForce": {
+      "shape": [
+        110759,
+        1
+      ],
+      "dtype": "float32",
+      "timing": {
+        "duration": 2057.148999929428,
+        "nonIncreasing": 0,
+        "nonfinite": 0,
+        "deltaQuantiles": [
+          0.009999990463256836,
+          0.009999990463256836,
+          0.016000032424926758,
+          0.05000019073486328,
+          18.530999898910522
+        ],
+        "averageHz": 53.84053367247566
+      },
+      "timeRange": [
+        [
+          1675302132.306
+        ],
+        [
+          1675304189.455
+        ]
+      ]
+    },
+    "pns-joint/Euler-angle": {
+      "shape": [
+        124789,
+        63
+      ],
+      "dtype": "float32",
+      "timing": {
+        "duration": 2056.1599447727203,
+        "nonIncreasing": 0,
+        "nonfinite": 0,
+        "deltaQuantiles": [
+          0.002003192901611328,
+          0.014995336532592773,
+          0.01599907875061035,
+          0.016291949748992923,
+          22.576646327972412
+        ],
+        "averageHz": 60.689831215340384
+      },
+      "timeRange": [
+        [
+          1675302133.383184
+        ],
+        [
+          1675304189.5431287
+        ]
+      ]
+    },
+    "pns-joint/global-position": {
+      "shape": [
+        124789,
+        63
+      ],
+      "dtype": "float32",
+      "timing": {
+        "duration": 2056.1599447727203,
+        "nonIncreasing": 0,
+        "nonfinite": 0,
+        "deltaQuantiles": [
+          0.002003192901611328,
+          0.014995336532592773,
+          0.01599907875061035,
+          0.016291949748992923,
+          22.576646327972412
+        ],
+        "averageHz": 60.689831215340384
+      },
+      "timeRange": [
+        [
+          1675302133.383184
+        ],
+        [
+          1675304189.5431287
+        ]
+      ]
+    },
+    "pns-joint/local-position": {
+      "shape": [
+        124789,
+        63
+      ],
+      "dtype": "float32",
+      "timing": {
+        "duration": 2056.1599447727203,
+        "nonIncreasing": 0,
+        "nonfinite": 0,
+        "deltaQuantiles": [
+          0.002003192901611328,
+          0.014995336532592773,
+          0.01599907875061035,
+          0.016291949748992923,
+          22.576646327972412
+        ],
+        "averageHz": 60.689831215340384
+      },
+      "timeRange": [
+        [
+          1675302133.383184
+        ],
+        [
+          1675304189.5431287
+        ]
+      ]
+    },
+    "pns-joint/quaternion": {
+      "shape": [
+        124789,
+        84
+      ],
+      "dtype": "float32",
+      "timing": {
+        "duration": 2056.1599447727203,
+        "nonIncreasing": 0,
+        "nonfinite": 0,
+        "deltaQuantiles": [
+          0.002003192901611328,
+          0.014995336532592773,
+          0.01599907875061035,
+          0.016291949748992923,
+          22.576646327972412
+        ],
+        "averageHz": 60.689831215340384
+      },
+      "timeRange": [
+        [
+          1675302133.383184
+        ],
+        [
+          1675304189.5431287
+        ]
+      ]
+    }
+  },
+  "groups": {
+    "cgx-aim-leg-emg": {},
+    "cgx-aim-leg-emg/emg-values": {},
+    "experiment-calibration": {},
+    "experiment-calibration/calibration": {},
+    "eye-gaze": {},
+    "eye-gaze/gaze": {},
+    "eye-gaze/worn": {},
+    "gforce-lowerarm-emg": {},
+    "gforce-lowerarm-emg/emg-values": {},
+    "gforce-upperarm-emg": {},
+    "gforce-upperarm-emg/emg-values": {},
+    "moticon-insole": {},
+    "moticon-insole/cop": {},
+    "moticon-insole/left-acceleration": {},
+    "moticon-insole/left-angular": {},
+    "moticon-insole/left-pressure": {},
+    "moticon-insole/left-totalForce": {},
+    "moticon-insole/right-acceleration": {},
+    "moticon-insole/right-angular": {},
+    "moticon-insole/right-pressure": {},
+    "moticon-insole/right-totalForce": {},
+    "pns-joint": {},
+    "pns-joint/Euler-angle": {},
+    "pns-joint/global-position": {},
+    "pns-joint/local-position": {},
+    "pns-joint/quaternion": {}
+  },
+  "calibrationEvents": [
+    [
+      "Start",
+      "Lower arm inward"
+    ],
+    [
+      "Stop",
+      "Lower arm inward"
+    ],
+    [
+      "Start",
+      "Lower arm inward"
+    ],
+    [
+      "Stop",
+      "Lower arm inward"
+    ],
+    [
+      "Start",
+      "Lower arm inward"
+    ],
+    [
+      "Stop",
+      "Lower arm inward"
+    ],
+    [
+      "Start",
+      "Lower arm outward"
+    ],
+    [
+      "Stop",
+      "Lower arm outward"
+    ],
+    [
+      "Start",
+      "Lower arm outward"
+    ],
+    [
+      "Stop",
+      "Lower arm outward"
+    ],
+    [
+      "Start",
+      "Lower arm outward"
+    ],
+    [
+      "Stop",
+      "Lower arm outward"
+    ],
+    [
+      "Start",
+      "Upper arm inward"
+    ],
+    [
+      "Stop",
+      "Upper arm inward"
+    ],
+    [
+      "Start",
+      "Upper arm inward"
+    ],
+    [
+      "Stop",
+      "Upper arm inward"
+    ],
+    [
+      "Start",
+      "Upper arm inward"
+    ],
+    [
+      "Stop",
+      "Upper arm inward"
+    ],
+    [
+      "Start",
+      "Leg forced"
+    ],
+    [
+      "Stop",
+      "Leg forced"
+    ],
+    [
+      "Start",
+      "Leg forced"
+    ],
+    [
+      "Stop",
+      "Leg forced"
+    ],
+    [
+      "Start",
+      "Leg forced"
+    ],
+    [
+      "Stop",
+      "Leg forced"
+    ],
+    [
+      "Start",
+      "squat"
+    ],
+    [
+      "Stop",
+      "squat"
+    ],
+    [
+      "Start",
+      "squat"
+    ],
+    [
+      "Stop",
+      "squat"
+    ],
+    [
+      "Start",
+      "squat"
+    ],
+    [
+      "Stop",
+      "squat"
+    ]
+  ],
+  "pnsNonFinite": {
+    "Euler-angle": 0,
+    "global-position": 0,
+    "local-position": 0,
+    "quaternion": 0
+  },
+  "fkAudit": {
+    "frames": 1287,
+    "maxErrorMeters": 9.092996116943619e-07,
+    "quaternionLayout": "wxyz in source, local rotations",
+    "shoulderParent": "Spine2"
+  },
+  "quaternionNormRange": [
+    0.9999999403953552,
+    1.0
+  ],
+  "annotations": {
+    "count": 155,
+    "skill": [
+      "Expert"
+    ],
+    "strokeIds": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72,
+      73,
+      74,
+      75,
+      76,
+      77,
+      78,
+      79,
+      80,
+      81,
+      82,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90,
+      91,
+      92,
+      93,
+      94,
+      95,
+      96,
+      97,
+      98,
+      99,
+      100,
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109,
+      110,
+      111,
+      112,
+      113,
+      114,
+      115,
+      116,
+      117,
+      118,
+      119,
+      120,
+      121,
+      122,
+      123,
+      124,
+      125,
+      126,
+      127,
+      128,
+      129,
+      130,
+      131,
+      132,
+      133,
+      134,
+      135,
+      136,
+      137,
+      138,
+      139,
+      140,
+      141,
+      142,
+      143,
+      144,
+      145,
+      146,
+      147,
+      148,
+      149,
+      150,
+      151,
+      152,
+      153,
+      154,
+      155,
+      156,
+      157,
+      158
+    ]
+  },
+  "extraction": {
+    "accepted": 3,
+    "rejected": []
+  },
+  "coordinateEvidence": {
+    "units": "cm per paper; independent segment lengths below, compare with participant survey",
+    "medianThighCm": 40.00408172607422,
+    "medianUpperArmCm": 28.00054359436035,
+    "medianForearmCm": 21.999053955078125,
+    "vertical": "Y increases ankle to head during annotated strokes; calibration poses are not used to determine the floor",
+    "handedness": "Proper yaw rotation from initial hip axis, determinant +1; no reflection",
+    "noMeasuredStreams": [
+      "racket pose",
+      "shuttle trajectory",
+      "impact timestamp"
+    ],
+    "calibration": "Only EMG exercise labels found; no explicit PNS bind-pose record"
+  }
+}

@@ -22,6 +22,7 @@
       </div>
       <div class="tag" id="activity">Singles</div>
       <div class="spacer"></div>
+      <a href="/motion.html" class="motion-link">Motion Lab ↗</a>
       <select
         id="mode"
         aria-label="Swing control"
@@ -30,6 +31,8 @@
         <option value="pad">Court pad</option>
         <option value="assisted">Assisted swing</option>
         <option value="manual">Manual swing</option>
+        <option value="recorded">Recorded clear · experimental</option>
+        <option value="timed">Court pad · recorded timing</option>
       </select>
       <div class="group">
         <select id="preset" aria-label="Opponent or feed preset">
@@ -55,13 +58,45 @@
         <button id="close" aria-label="Close">×</button>
       </div>
       <article id="settings" hidden>
+        <div id="motionSettings" hidden>
+          <h3>Recorded clear</h3>
+          <label
+            >Expert recording
+            <select id="motionClip" aria-label="Recorded clear"></select
+          ></label>
+          <p id="motionDescription">
+            X starts a clear. Move the mouse left/right to set direction before X. Hold a mouse
+            button to bias the face. WASD stays active.
+          </p>
+          <div id="recordedInstructions"><p>
+            Timing is yours: start roughly one second before the shuttle arrives. Racket grip and
+            contact landmarks are estimates. Moving during a swing blends back to procedural
+            footwork.
+          </p>
+          <p>
+            To start: choose Sub09 clear 001 and Recorded clear feed. From the reset stance, try X
+            about 0.44 seconds after Enter. T slows time. This is a fixed practice feed; timing and
+            position still decide contact.
+          </p></div>
+          <p id="timedInstructions" hidden>
+            Preparation follows a high incoming shuttle. Slide forward toward the far court to
+            start the swing immediately; diagonal slides set its heading. WASD and movement
+            assist stay active. Early or late gestures can miss. X is an optional alternative.
+            Only the overhead clear is recorded; footwork remains procedural.
+          </p>
+          <a href="/motion.html">Inspect recordings in Motion Lab ↗</a>
+        </div>
         <div id="machine">
           <div id="feedRanges"></div>
           <label class="check">Repeat automatically<input id="auto" type="checkbox" /></label>
           <label class="check">Shuffle presets<input id="shuffle" type="checkbox" /></label>
         </div>
-        <label class="check">Movement assist (J)<input id="moveAssist" type="checkbox" checked /></label>
-        <label class="check">Predicted flight path (Y)<input id="prediction" type="checkbox" checked /></label>
+        <label class="check"
+          >Movement assist (J)<input id="moveAssist" type="checkbox" checked
+        /></label>
+        <label class="check"
+          >Predicted flight path (Y)<input id="prediction" type="checkbox" checked
+        /></label>
         <label class="check">Landing marker<input id="landing" type="checkbox" checked /></label>
         <label class="check">Swing timing guide<input id="guide" type="checkbox" checked /></label>
         <div id="racketSettings">
@@ -71,6 +106,20 @@
         <button id="restore">Restore defaults</button>
       </article>
       <article id="controls" hidden>
+        <h3>Court pad · recorded timing</h3>
+        <p>
+          The player prepares automatically for a high incoming shuttle. Slide toward the far
+          court when you want to swing. The recording continues from its current preparation
+          pose; it never skips ahead to rescue a late gesture. Diagonal slides change heading,
+          and WASD keeps movement assistance. Z centers the pad. F selects an expert recording.
+        </p>
+        <h3>Recorded clear · experimental</h3>
+        <p>
+          Select Recorded clear in Swing control. WASD moves; X begins the selected real clear,
+          including preparation and recovery. Mouse left/right sets heading before X; left/right
+          buttons close/open the inferred racket face. X also works without a shuttle. F selects a
+          recording. Movement assistance is off in this mode.
+        </p>
         <h3>Vs CPU</h3>
         <p>
           Press Enter to start a point. The player in blue serves. Use WASD to get into reach, then
@@ -81,27 +130,26 @@
         <h3>CPU vs CPU</h3>
         <p>
           Choose CPU vs CPU to watch Orange and Blue play continuously. The winner serves next.
-          Click the court or press P to pause and resume. Use C for play cameras, K for study
-          views, T for slow motion, V for replay and R to restart the score.
+          Click the court or press P to pause and resume. Use C for play cameras, K for study views,
+          T for slow motion, V for replay and R to restart the score.
         </p>
         <h3>Movement assist</h3>
         <p>
-          Hold WASD roughly toward the return or its landing circle. For a deep right shot,
-          try D, S or S + D. The player steers and brakes into position, or stays put when
-          already in reach. Release to stop or change direction to take over. You still time
-          the swing. Press J to toggle assistance.
+          Hold WASD roughly toward the return or its landing circle. For a deep right shot, try D, S
+          or S + D. The player steers and brakes into position, or stays put when already in reach.
+          Release to stop or change direction to take over. You still time the swing. Press J to
+          toggle assistance.
         </p>
         <p>
-          Press Y to toggle the pale blue path to the floor. It updates after each hit.
-          The white circle marks where an incoming shuttle will land if you let it go. Press F to
-          toggle the landing marker in settings.
+          Press Y to toggle the pale blue path to the floor. It updates after each hit. The white
+          circle marks where an incoming shuttle will land if you let it go. Press F to toggle the
+          landing marker in settings.
         </p>
         <h3>Cameras</h3>
         <p>
-          Shoulder Cam starts close behind you. Press Tab to track the shuttle or return to a
-          fixed view. Press L to put your player on the other side of the screen.
-          C cycles Shoulder Cam, Player Cam, Broadcast and Shuttle Cam. K opens study views.
-          W always moves toward the net.
+          Shoulder Cam starts close behind you. Press Tab to track the shuttle or return to a fixed
+          view. Press L to put your player on the other side of the screen. C cycles Shoulder Cam,
+          Player Cam, Broadcast and Shuttle Cam. K opens study views. W always moves toward the net.
         </p>
         <h3>Practice</h3>
         <p>
@@ -203,8 +251,10 @@
       ><button data-key="KeyT"><kbd>T</kbd><span id="slowLabel">Slow motion</span></button
       ><button data-key="KeyV"><kbd>V</kbd>Replay</button
       ><button data-key="KeyC"><kbd>C</kbd><span id="cameraLabel">Shoulder Cam</span></button
-      ><button data-key="Tab" id="tracking" aria-pressed="false" title="Track the shuttle"><kbd>Tab</kbd>Track</button
-      ><button data-key="KeyL" id="switchSide" title="Switch shoulder sides"><kbd>L</kbd>Swap</button
+      ><button data-key="Tab" id="tracking" aria-pressed="false" title="Track the shuttle">
+        <kbd>Tab</kbd>Track</button
+      ><button data-key="KeyL" id="switchSide" title="Switch shoulder sides">
+        <kbd>L</kbd>Swap</button
       ><button data-key="KeyK"><kbd>K</kbd><span id="studyLabel">Study views</span></button
       ><button data-key="KeyG" class="active" aria-pressed="true"><kbd>G</kbd>Depth</button
       ><button data-key="KeyR"><kbd>R</kbd>Reset</button>

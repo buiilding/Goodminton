@@ -3,3 +3,8 @@ dist/
 output/
 .playwright-cli/
 .DS_Store
+data/mocap/
+.venv-mocap/
+__pycache__/
+public/motion-local/
+.ruff_cache/

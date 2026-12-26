@@ -8,14 +8,22 @@ import { assistMovement } from './movement.js'
 import { flight, boundary, bounce, floorResult } from './flight.js'
 import { sweep, strike } from './impact.js'
 import { feed, feeds } from './feeds.js'
+import { recordedController, stepRecorded } from './motion/playable.js'
+import { stepTimed } from './motion/timed.js'
 export const defaults = { inertia: spec.inertia, cor: 0.81, L: 4.6, sensitivity: 1 }
 export function create({
   assisted = false,
   courtPad = false,
   opponent = false,
   watch = false,
+  recorded = null,
+  recordedTiming = false,
 } = {}) {
   if (watch) courtPad = opponent = true
+  if (recorded && !watch) {
+    assisted = false
+    courtPad = recordedTiming
+  }
   const b = player(),
     c = controller()
   move(b, {}, c.target)
@@ -23,6 +31,9 @@ export function create({
   return {
     b,
     c,
+    ...(recorded && !watch ? { motion: {
+      ...recordedController(recorded, b, c), timingControlled: recordedTiming,
+    } } : {}),
     ...(opponent ? { cpu: create({ courtPad: true }), rally: rallyState(watch) } : {}),
     pad: courtPad ? createPad() : null,
     assist: assisted || courtPad ? createAssist(b, c) : null,
@@ -40,8 +51,15 @@ export function step(g, input = {}) {
   if (r ? input.serve && (!g.s || g.result) : input.feed) {
     if (r) {
       if (g.result) {
-        const fresh = create({ assisted: !!g.assist, courtPad: !!g.pad })
-        Object.assign(g, { b: fresh.b, c: fresh.c, assist: fresh.assist, pad: fresh.pad })
+        const fresh = create({ assisted: !!g.assist, courtPad: !!g.pad, recorded: g.motion?.id,
+          recordedTiming: g.motion?.timingControlled })
+        Object.assign(g, {
+          b: fresh.b,
+          c: fresh.c,
+          assist: fresh.assist,
+          pad: fresh.pad,
+          motion: fresh.motion,
+        })
       }
       g.cpu = create({ courtPad: true })
       serve(g)
@@ -61,6 +79,8 @@ export function step(g, input = {}) {
   const cpuPrev = g.cpu?.c.pose
   if (r) playCPU(g, 'cpu')
   if (r?.watch) playCPU(g, 'you')
+  else if (g.motion?.timingControlled) stepTimed(g, input)
+  else if (g.motion) stepRecorded(g, input)
   else {
     if (input.moveAssist || g.footwork) input = assistMovement(g, input)
     if (g.assist)

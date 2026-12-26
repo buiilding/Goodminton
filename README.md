@@ -13,6 +13,24 @@ npm run dev
 
 Open [the court](http://127.0.0.1:5188). The first command is only needed on a fresh checkout.
 
+## Motion Lab: recorded expert clears
+
+Open [Motion Lab](http://127.0.0.1:5188/motion.html), or use the link in the game header. Six actual expert forehand clears from two MultiSenseBadminton participants play on the existing character beside the source skeleton and current procedural movement. Scrub, step, orbit, inspect joint rotations and foot forces, and compare optional local camera footage. The browser needs no Python or raw dataset.
+
+See [setup, extraction, data audit and limitations](docs/MOTION_LAB.md). The saved skeleton is approximately 62.5 Hz, resampled to 96 Hz. Racket motion and contact/phase markers are approximations. Exact correspondence between edited camera videos and individual sensor strokes remains unverified and is labeled in the lab.
+
+## Play recorded clears · experimental
+
+Open [recorded play](http://127.0.0.1:5188/?recorded). **WASD** moves, mouse left/right sets heading before the stroke, **X** starts the selected clear, and **Enter** feeds. **F** chooses among six recordings; **T** slows time. Try Sub09 001 with Recorded clear feed from the reset stance, pressing X about 0.44 seconds after Enter. Motion blends into preparation and back to ready; moving during a swing releases the recorded feet into procedural locomotion.
+
+The existing racket controller and collision solver determine actual hits and misses. The inferred grip can produce low returns even though the recorded body movement is a clear. See [Phase 1.5 controls, architecture, curation and remaining limits](docs/RECORDED_PLAY.md). Court pad, Assisted, Manual and CPU spectator modes remain available. Run `npm run recorded:browser` for the playable-motion browser checks.
+
+## Court pad with recorded preparation and mouse timing
+
+Open [timing-controlled recorded play](http://127.0.0.1:5188/?timed). Click the court, **Enter** feeds, and the character prepares automatically for the high incoming shuttle. **Slide forward toward the far court to release the swing now**; diagonal slides set its heading. There is no automatic swing scheduling. **WASD** and movement assistance remain available; **T** slows time and **F** selects a recording. X is an optional alternative to the gesture.
+
+This is a clear-only prototype. Preparation eases into a loaded pose, and your gesture continues the recording from that pose without skipping ahead. Root travel and foot placement stay procedural. The inferred racket bind still needs work: real contact can produce a frame hit or a short return. It is not motion matching or a guaranteed clear. See [timing controls and limitations](docs/RECORDED_PLAY.md#court-pad--recorded-timing-prototype). Use ordinary **Court pad** to return to the baseline. Browser check: `npm run timed:browser`.
+
 ## Play a rally
 
 The court opens in **Vs CPU** with **Court pad** controls. Click the court and press **Enter**. You play in orange. The player in blue serves.

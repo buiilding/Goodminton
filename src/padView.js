@@ -106,7 +106,7 @@ export function drawPad(canvas, g, foot, landing, chase) {
     path([coord(a.p), coord(b.p)], 'rgba(255,192,80,' + strength + ')', 1 + 3 * strength)
   }
   if (slideBlocked(pad) && !g.result) circle(pad.cursor, 8, '#ff8269')
-  if (g.assist.stroke && pad.mark) circle(pad.mark, 7, '#ffbf59')
+  if ((g.assist.stroke || g.motion?.committed) && pad.mark) circle(pad.mark, 7, '#ffbf59')
   circle(pad.cursor, 5.3, '#352618', true)
   circle(pad.cursor, 4.1, '#ffc363', true)
   circle(pad.cursor, 1.8, 'white', true)

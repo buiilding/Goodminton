@@ -146,7 +146,7 @@ export function swing(c, b, { dx = 0, dy = 0 }, params, init = false, goal) {
   const twistDelta = error(carried, neutral).dot(c.shaft)
   c.rollSpeed += clamp(twistDelta * 43 - c.rollSpeed, -860 * dt, 860 * dt)
   c.normal = init ? neutral : carried.applyAxisAngle(c.shaft, clamp(c.rollSpeed, -28, 28) * dt)
-  const pole = v(0.76 - 0.95 * c.grip, -1, 0.86)
+  const pole = goal?.pole?.clone() ?? v(0.76 - 0.95 * c.grip, -1, 0.86)
   const t = b.technique
   if (t?.kind === 'overhead') pole.lerp(v(1, -0.24, 0.87), t.weight * (1 - t.throw))
   if (t?.kind === 'forecourt') pole.lerp(v(0.42, -1, 0.05), t.weight)

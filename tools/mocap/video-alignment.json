@@ -1,0 +1,11 @@
+{
+  "participant": "Sub09",
+  "status": "estimated-ordinal-pairing",
+  "method": "First three visible swing candidates in each edited camera export; manual frame review around the overhead action. No embedded Unix timecode or publisher stroke-to-video mapping was found. Exact stroke identity across camera edits remains unverified.",
+  "uncertaintySeconds": 0.2,
+  "anchors": {
+    "sub09-clear-001": {"front": 5.666667, "side": 4.2, "whole": 1.71},
+    "sub09-clear-002": {"front": 12.466667, "side": 14.833333, "whole": 7.67},
+    "sub09-clear-003": {"front": 19.266667, "side": 21.766667, "whole": 12.43}
+  }
+}

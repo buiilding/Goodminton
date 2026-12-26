@@ -7,6 +7,11 @@
     "test": "node --test",
     "build": "vite build",
     "lab": "node scripts/measure.js",
+    "motion": "vite --host 127.0.0.1 --port 5188 --open /motion.html",
+    "motion:browser": "node scripts/motionLab.js",
+    "recorded:browser": "node scripts/recorded.js",
+    "timed:browser": "node scripts/timed.js",
+    "recorded:production": "node scripts/recordedProduction.js",
     "browser": "node scripts/audio.js && node scripts/depth.js && node scripts/browser.js && node scripts/record.js && node scripts/assisted.js && node scripts/net.js && node scripts/courtPad.js && node scripts/rally.js && node scripts/movement.js && node scripts/watch.js",
     "video": "sh scripts/video.sh",
     "calibrate": "node scripts/calibrate.js"

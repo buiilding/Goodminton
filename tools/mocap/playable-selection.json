@@ -1,0 +1,11 @@
+{
+  "format": "goodminton-playable-selection-1",
+  "clips": [
+    {"id": "sub09-clear-001", "label": "Sub09 · Clear 001 · reference", "source": "public/motion-local"},
+    {"id": "sub09-clear-002", "label": "Sub09 · Clear 002 · lateral recovery", "source": "public/motion-local"},
+    {"id": "sub09-clear-003", "label": "Sub09 · Clear 003 · compact preparation", "source": "public/motion-local"},
+    {"id": "sub09-clear-046", "label": "Sub09 · Clear 046 · lower hand, forward recovery", "source": "public/motion-local"},
+    {"id": "sub09-clear-094", "label": "Sub09 · Clear 094 · broader preparation", "source": "public/motion-local"},
+    {"id": "sub11-clear-001", "label": "Sub11 · Clear 001 · second expert", "source": "public/motion-local/sub11"}
+  ]
+}

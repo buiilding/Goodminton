@@ -4,6 +4,9 @@ import { launch } from './flight.js'
 // Initial velocity settings only. No correction once released.
 export const feeds = {
   'High lift': [21.85, 46, 2.92, 1.15],
+  // Fixed practice-machine setting; never adjusted to the selected clip or pose.
+  'Recorded clear feed': [27, 46, 4.3, 1.15],
+  'Timed clear feed': [22, 46, 3.8, 1.15],
   'Flat drive': [26, 9, 9, 1.62],
   'Net feed': [12, 21, 0, 1.25],
   'Rear corner': [39, 48, 12, 1.25],

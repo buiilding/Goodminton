@@ -1,0 +1,54 @@
+{
+  "format": "goodminton-motion-catalog-1",
+  "clips": [
+    {
+      "id": "sub09-clear-001",
+      "participant": "Sub09",
+      "stroke": 1,
+      "skill": "Expert",
+      "duration": 4.614583,
+      "url": "sub09-clear-001.json"
+    },
+    {
+      "id": "sub09-clear-002",
+      "participant": "Sub09",
+      "stroke": 2,
+      "skill": "Expert",
+      "duration": 4.5625,
+      "url": "sub09-clear-002.json"
+    },
+    {
+      "id": "sub09-clear-003",
+      "participant": "Sub09",
+      "stroke": 3,
+      "skill": "Expert",
+      "duration": 4.020833,
+      "url": "sub09-clear-003.json"
+    },
+    {
+      "id": "sub09-clear-046",
+      "participant": "Sub09",
+      "stroke": 46,
+      "skill": "Expert",
+      "duration": 4.0625,
+      "url": "sub09-clear-046.json"
+    },
+    {
+      "id": "sub09-clear-094",
+      "participant": "Sub09",
+      "stroke": 94,
+      "skill": "Expert",
+      "duration": 4.15625,
+      "url": "sub09-clear-094.json"
+    },
+    {
+      "id": "sub11-clear-001",
+      "participant": "Sub11",
+      "stroke": 1,
+      "skill": "Expert",
+      "duration": 4.71875,
+      "url": "sub11-clear-001.json"
+    }
+  ],
+  "rejected": []
+}

@@ -40,7 +40,8 @@ export class Tape {
   }
   static load(text) {
     const data = JSON.parse(text, (key, value) => {
-      if (key === 'q' && Array.isArray(value)) return new Quaternion().fromArray(value)
+      if ((key === 'q' || key === 'pelvisQuaternion') && Array.isArray(value))
+        return new Quaternion().fromArray(value)
       if (
         typeof value?.x === 'number' &&
         typeof value.y === 'number' &&

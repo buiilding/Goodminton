@@ -1,6 +1,16 @@
 # Rally Lab simulation notes
 
-All three modes drive the same arm, racket and swept contact solver. Feed presets specify the machine launch. Only Court pad takes an intended landing point as input.
+## Recorded-motion inspection (Phase 1)
+
+The separate [Motion Lab](docs/MOTION_LAB.md) now retargets actual MultiSenseBadminton Sub09 expert clears onto the same character mesh. Its offline pipeline verifies the 21-joint hierarchy and local quaternion layout against stored global positions. The inspected file saves roughly 62.5 Hz skeleton samples, with interruptions, rather than the nominal 96 Hz stated for acquisition. The lab exports 96 Hz interpolation without changing elapsed stroke timing.
+
+Retargeting retains character lengths and uses recorded knee planes for IK; force-derived stance intervals support deterministic foot locking. Phase events, floor alignment and racket grip are explicit estimates. Edited source-camera videos lack verified sensor timecode, and candidate pairings are not exact-stroke ground truth. See the [actual data audit](docs/motion-data-audit.json) and implementation notes for evidence, tests and remaining realism limits.
+
+Phase 1.5 adds an opt-in [recorded playable controller](docs/RECORDED_PLAY.md): six selected clips from Sub09 and Sub11, explicit X triggering, 0.30/0.55 s entry/exit blends, fixed-length segment interpolation and a gradual return to procedural footwork during movement. Recorded anatomical requests pass through the existing physical arm/shaft controller, including recoil. No shuttle position or desired landing enters this motion controller. The existing sweep/impulse solver produces real strings, frame contacts and timing misses. The approximate hand-to-racket bind can produce a low return; the implementation does not force an overhead-clear outcome. Automatic matching and evidence-based grip calibration remain future work.
+
+The timing-controlled Court pad prototype adds automatic recorded preparation followed by an immediate mouse-triggered continuation from the current frame. Preparation eases toward a loaded pose; post-trigger playback stays at 1x and is never scheduled or retimed to the shuttle. It retains procedural foot placement and directional movement assistance. See [phase logic and limits](docs/RECORDED_PLAY.md#court-pad--recorded-timing-prototype). This is phase-controlled clip playback, not motion matching.
+
+All control modes drive the same arm, racket and swept contact solver. Feed presets specify the machine launch. Ordinary Court pad takes an intended landing point; the recorded timing prototype uses pad direction only for bounded heading, without solving an outgoing shot.
 
 ## Singles opponent
 
@@ -128,7 +138,7 @@ The [BWF court and equipment laws](https://www.worldbadminton.com/rules/) supply
 
 ### Design references
 
-I reviewed public descriptions, not the games' source code or instrumented play sessions. [Puck](https://store.steampowered.com/app/2994020/) and [Slapshot Rebound](https://store.steampowered.com/app/1173370/) informed continuous implement control. [Pure Badminton](https://store.steampowered.com/app/2591310/) emphasizes positioning and timing. [Table Tennis Pro](https://store.steampowered.com/app/1513550/Table_Tennis_Pro/) and [Badminton Kings VR](https://store.steampowered.com/app/802330/) suggest testing finesse and spin. [ShuttleSet](https://arxiv.org/abs/2306.04948) is useful for eventual tactical sampling. Its stroke labels do not provide the continuous 3D joint torques or contact normals needed here. No dataset shots are played back by the controller.
+I reviewed public descriptions, not the games' source code or instrumented play sessions. [Puck](https://store.steampowered.com/app/2994020/) and [Slapshot Rebound](https://store.steampowered.com/app/1173370/) informed continuous implement control. [Pure Badminton](https://store.steampowered.com/app/2591310/) emphasizes positioning and timing. [Table Tennis Pro](https://store.steampowered.com/app/1513550/Table_Tennis_Pro/) and [Badminton Kings VR](https://store.steampowered.com/app/802330/) suggest testing finesse and spin. [ShuttleSet](https://arxiv.org/abs/2306.04948) is useful for eventual tactical sampling. Its stroke labels do not provide the continuous 3D joint torques or contact normals needed here. The procedural controllers do not replay dataset poses; the opt-in recorded controller described above does.
 
 ## Measurements and limits
 

@@ -154,10 +154,15 @@ export function makeShoulderCamera() {
       const forward = base.z - s.p.z
       // Dampen direction changes directly over the shoulder. The camera
       // can turn side-on without reversing the player's court controls.
-      heading = clamp(Math.atan2(dx - targetOffset * 0.75, Math.max(0, forward) + 0.9), -maxYaw, maxYaw)
+      heading = clamp(
+        Math.atan2(dx - targetOffset * 0.75, Math.max(0, forward) + 0.9),
+        -maxYaw,
+        maxYaw,
+      )
       const along = dx * Math.sin(heading) + forward * Math.cos(heading)
       const rise = s.p.y + clamp(s.u.y * 0.08, -0.2, 0.8) - height
-      tilt += 0.89 * Math.atan2(rise, Math.max(0.8, distance + along))
+      // Leave room above the cork for high feeds passing close to the shoulder.
+      tilt += 0.95 * Math.atan2(rise, Math.max(0.8, distance + along))
     }
     yaw = snap ? heading : yaw + clamp((heading - yaw) * gain, -3.5 * elapsed, 3.5 * elapsed)
     pitch = snap ? tilt : pitch + clamp((tilt - pitch) * gain, -2.8 * elapsed, 2.8 * elapsed)
